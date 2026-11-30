@@ -11,13 +11,10 @@ namespace ffx_doom;
 public static unsafe class SphereGridChange
 {
     // Under the mod's resources folder (src/resources/grid, copied by the Fahrenheit SDK).
-    private const string STANDARD_FILE = "sphere-grid-standard.bin";
     private const string EXPERT_FILE = "sphere-grid-expert.bin";
 
-    private const int STANDARD_NODE_COUNT = 860;
     private const int EXPERT_NODE_COUNT = 828;
 
-    public static byte* standard_ptr;
     public static byte* expert_ptr;
 
     private static void alloc_file(string path, ref nint ptr)
@@ -37,13 +34,10 @@ public static unsafe class SphereGridChange
     {
 
         logger.Info("Grid Starting");
-        nint temp_standard_ptr = (nint)0;
         nint temp_expert_ptr = (nint)0;
 
-        alloc_file(Path.Combine(resources_dir.FullName, "grid", STANDARD_FILE), ref temp_standard_ptr);
         alloc_file(Path.Combine(resources_dir.FullName, "grid", EXPERT_FILE), ref temp_expert_ptr);
 
-        SphereGridChange.standard_ptr = (byte*)temp_standard_ptr;
         SphereGridChange.expert_ptr = (byte*)temp_expert_ptr;
 
         logger.Info("Grid over");
@@ -53,16 +47,12 @@ public static unsafe class SphereGridChange
     {
         MyModule.ChangeSphereGrid.chain_from(MyModule.hook_ChangeSphereGrid).fnptr!(save_sphere_grid);
 
-        byte* changed_grid_ptr = Globals.save_data->config_grid_type == 2
-                ? expert_ptr
-                : Globals.save_data->config_grid_type == 1
-                        ? standard_ptr
-                        : null;
-        // add stuff for it if you want to support it, players can't usually access it anyway
-        if (changed_grid_ptr == null) return;
+        // Only the Expert grid is modded: the new game event (efl test20.ebp) no longer offers the choice and always sets 2.
+        // Any other type keeps the game's own grid.
+        if (Globals.save_data->config_grid_type != 2) return;
+        byte* changed_grid_ptr = expert_ptr;
         logger.Info("Grid Changed");
-        int node_count = changed_grid_ptr == expert_ptr ? EXPERT_NODE_COUNT : STANDARD_NODE_COUNT;
-        for (int i = 0; i < node_count; i++)
+        for (int i = 0; i < EXPERT_NODE_COUNT; i++)
         {
             *save_sphere_grid = *changed_grid_ptr;
             save_sphere_grid += 2;

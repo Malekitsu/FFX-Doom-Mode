@@ -22,7 +22,7 @@ The mod runs on [Fahrenheit](https://github.com/fahrenheit-crew/fahrenheit) v1.0
    .\fhstage0.exe "<game folder>\FFX.exe"
    ```
    To find the game folder, right-click the game in Steam and choose Manage > Browse local files. A shortcut with this command saves you typing it every time.
-6. Choose **FINAL FANTASY X**, and pick the **Expert Sphere Grid** when you start a new game.
+6. Choose **FINAL FANTASY X**. New games always use the Expert Sphere Grid: the mod removes the choice.
 
 ## Saves
 

@@ -29,6 +29,8 @@ x86/
 bld/
 [Bb]in/
 [Oo]bj/
+# Game data replaced through Fahrenheit's file loader: the game's own paths contain obj/ folders.
+!src/efl/**/[Oo]bj/
 [Ll]og/
 [Ll]ogs/
 
