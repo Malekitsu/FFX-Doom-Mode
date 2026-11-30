@@ -235,14 +235,7 @@ public unsafe partial class MyModule
         int ap_gained = (int)chr_save->ap;
         for (int i = levels_gained; i > 0; i--)
         {
-            if (i > 100)
-            {
-                ap_gained += 22000;
-            }
-            else
-            {
-                ap_gained += (i * i * i / 50) + 5 * (i + 1);
-            }
+            ap_gained += apForNextLevel(i);
         }
 
         string field_name = getFieldName();
@@ -324,17 +317,6 @@ public unsafe partial class MyModule
                 if (HardMode){
                     ap *= HardModeMultiplier;
                 }
-                if (areaLevel <= levels_gained)
-                {
-                    int diff = (levels_gained + 1) - areaLevel;
-                    ap = Math.Round(ap * Math.Max(5 - diff, 0) / 5); //reduce exp by 20% per level above map level
-
-                    //calm land modfier
-                    if (currentArea == Areas.TestToriyama || currentArea == Areas.CalmLands) ap *= 1.5;
-                }
-
-                logger.Info("Area: " + currentArea.ToString() + "; Area Level: " + areaLevel.ToString() + "; Player Level: " + levels_gained.ToString() + "; AP: " + ap.ToString());
-
                 if (chr->in_battle != 0 && chr->stat_death == 0)
                 {
                     if (chr->ram.auto_ability_effects.has_gillionaire) param_4 = 2;
@@ -342,6 +324,14 @@ public unsafe partial class MyModule
                     if (chr->ram.auto_ability_effects.has_triple_ap) ap *= 3;
                     else if (chr->ram.auto_ability_effects.has_double_ap) ap *= 2;
                 }
+
+                // The area limit applies level by level (cappedAp). This runs once per defeated monster, and the game
+                // only turns AP into levels after the battle: the AP already waiting from this battle counts as progress.
+                bool   calmLands = currentArea == Areas.TestToriyama || currentArea == Areas.CalmLands;
+                double progress  = chr_save->ap + (double)Globals.Battle.reward_data->get_ap_temp[chr_id];
+                ap = Math.Round(cappedAp(levels_gained, progress, areaLevel, calmLands, ap));
+
+                logger.Info("Area: " + currentArea.ToString() + "; Area Level: " + areaLevel.ToString() + "; Player Level: " + levels_gained.ToString() + "; AP: " + ap.ToString());
 
                 Globals.Battle.reward_data->get_ap_temp[chr_id] += (uint)Math.Min(999999999, Math.Max(0, ap));
             }
@@ -352,6 +342,64 @@ public unsafe partial class MyModule
         }
 
         return param_4;
+    }
+
+    // AP a character needs to go from this many sphere levels to the next. The game's own formula (FFX.exe 0x384E90,
+    // coefficients in ply_rom.bin, the same for all seven characters): flat above 100 levels.
+    private static int apForNextLevel(int level)
+    {
+        return level > 100 ? 22000 : (level * level * level / 50) + 5 * (level + 1);
+    }
+
+    // The part of the AP a character keeps at a level in an area: all of it below the area level,
+    // then 20% less per level, nothing from 5 levels over. The Calm Lands give half as much again once the limit is reached.
+    private static double apShare(int level, int areaLevel, bool calmLands)
+    {
+        if (areaLevel > level) return 1;
+
+        int    diff  = (level + 1) - areaLevel;
+        double share = Math.Max(5 - diff, 0) / 5.0;
+        return calmLands ? share * 1.5 : share;
+    }
+
+    // How much of `ap` reaches a character with `progress` AP already towards the next level. Each level is paid
+    // at the share of that level, so one large reward cannot carry a character past the area's limit.
+    private static double cappedAp(int level, double progress, int areaLevel, bool calmLands, double ap)
+    {
+        // AP waiting may already be worth levels the game has not handed out yet (after a battle, or past 99 unspent levels).
+        while (progress >= apForNextLevel(level))
+        {
+            progress -= apForNextLevel(level);
+            level++;
+        }
+
+        double kept = 0;
+        while (ap > 0)
+        {
+            double share = apShare(level, areaLevel, calmLands);
+            if (share <= 0) break;
+
+            double left_in_level = apForNextLevel(level) - progress; // AP the character still needs for this level
+            if (ap * share < left_in_level) return kept + ap * share;
+
+            kept    += left_in_level;
+            ap      -= left_in_level / share;
+            progress = 0;
+            level++;
+        }
+        return kept;
+    }
+
+    // The game stops counting spent sphere levels at 101. A character's level here is spent + available (HMsApUp),
+    // and the Sphere Grid reset gives the spent ones back, so both need the real number: count on up to 255, all the byte holds.
+    public int h_SpendSphereLevels(int chr_id, int amount)
+    {
+        PlySave* ply   = &Globals.save_data->ply_saves[chr_id & 0xFF];
+        int      spent = ply->slv_spent;
+
+        int result = SpendSphereLevels.chain_from(hook_SpendSphereLevels).fnptr!(chr_id, amount);
+        if (result == 0) ply->slv_spent = (byte)Math.Min(spent + amount, byte.MaxValue); // 0: the levels were spent
+        return result;
     }
 
 
@@ -883,6 +931,7 @@ public unsafe partial class MyModule
         //mon->max_ctb = 2;
         //mon->ctb = 2;
 
+        filterMonsterLoot(mon);
         rollElite(mon, chr_id);
     }
 

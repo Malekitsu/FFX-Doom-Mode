@@ -28,6 +28,34 @@ public unsafe partial class MyModule
     internal static FhCallHandle<d_ChangeNode>          ChangeNode          => new(new FhCallLocation("FFX.exe", 0x648740));
     internal static FhCallHandle<d_MsCalcDamageCommand> MsCalcDamageCommand => new(new FhCallLocation("FFX.exe", 0x389BF0));
 
+    // Takes sphere levels from a character to move on the grid: available - amount, spent + amount (clamped to 101). Returns 0, or -1 if there are not enough.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_SpendSphereLevels(int chr_id, int amount);
+
+    internal static FhCallHandle<d_SpendSphereLevels> SpendSphereLevels => new(new FhCallLocation("FFX.exe", 0x386EF0));
+
+    // Sphere Grid functions, found in the same FFX.exe on 2026-11-30 (see gridreset.cs).
+    // AbmapUseItem is the use of any sphere on the grid: it checks the node, takes the item and applies it.
+    // AbmapUseSphere is what it calls for a sphere whose Sphere.special_role is not 0: keys, stat spheres, the four warp spheres, Clear Sphere.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_AbmapUseItem(int chr_id, int node_idx, int item_id);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_AbmapUseSphere(int special_role, int node_idx, int chr_id);
+
+    // Whether a sphere with this special_role can be used on a node. Asked to show the possible targets, and again on use.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_AbmapCanUseSphere(int special_role, int node_idx, SphereGridNodeType* node_type, int chr_id);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_AbmapVoid();
+
+    internal static FhCallHandle<d_AbmapUseItem>   AbmapUseItem        => new(new FhCallLocation("FFX.exe", 0x65BCA0));
+    internal static FhCallHandle<d_AbmapUseSphere> AbmapUseSphere      => new(new FhCallLocation("FFX.exe", 0x65CF30));
+    internal static FhCallHandle<d_AbmapCanUseSphere> AbmapCanUseSphere => new(new FhCallLocation("FFX.exe", 0x65D120));
+    internal static FhCallHandle<d_AbmapVoid>      AbmapStoreToSave    => new(new FhCallLocation("FFX.exe", 0x65BB70)); // grid on screen -> save data
+    internal static FhCallHandle<d_AbmapVoid>      AbmapRefreshMenus   => new(new FhCallLocation("FFX.exe", 0x647210)); // ability lists of the grid screen
+
     // One delegate per hook. The same instance installs the hook (hook) and later finds the hook's place
     // in the chain to call the original function (chain_from). Fahrenheit keeps it alive once hooked.
     internal static FhCall.d_MsApUp         hook_MsApUp               = null!;
@@ -39,6 +67,11 @@ public unsafe partial class MyModule
     internal static FhCall.d_FUN_003917d0   hook_BattleEnd            = null!;
     internal static FhCall.d_MsSetSaveParam hook_MsSetSaveParam       = null!;
     internal static d_MsCalcDamageCommand   hook_MsCalcDamageCommand  = null!;
+    internal static d_SpendSphereLevels     hook_SpendSphereLevels    = null!;
+    internal static d_AbmapUseItem          hook_AbmapUseItem         = null!;
+    internal static d_AbmapUseSphere        hook_AbmapUseSphere       = null!;
+    internal static d_AbmapCanUseSphere     hook_AbmapCanUseSphere    = null!;
+    internal static FhCall.d_MsSaveItemUse  hook_MsSaveItemUse        = null!;
 
     private void createHookDelegates()
     {
@@ -51,6 +84,11 @@ public unsafe partial class MyModule
         hook_BattleEnd           = battleEnded;
         hook_MsSetSaveParam      = h_MsSetSaveParam;
         hook_MsCalcDamageCommand = h_MsCalcDamageCommand;
+        hook_SpendSphereLevels   = h_SpendSphereLevels;
+        hook_AbmapUseItem        = h_AbmapUseItem;
+        hook_AbmapUseSphere      = h_AbmapUseSphere;
+        hook_AbmapCanUseSphere   = h_AbmapCanUseSphere;
+        hook_MsSaveItemUse       = h_MsSaveItemUse;
     }
 
     private bool applyHooks()
@@ -64,6 +102,11 @@ public unsafe partial class MyModule
             && FhCall.FUN_003917d0.hook(this, hook_BattleEnd)
             && FhCall.MsSetSaveParam.hook(this, hook_MsSetSaveParam)
             && MsCalcDamageCommand.hook(this, hook_MsCalcDamageCommand)
+            && SpendSphereLevels.hook(this, hook_SpendSphereLevels)
+            && AbmapUseItem.hook(this, hook_AbmapUseItem)
+            && AbmapUseSphere.hook(this, hook_AbmapUseSphere)
+            && AbmapCanUseSphere.hook(this, hook_AbmapCanUseSphere)
+            && FhCall.MsSaveItemUse.hook(this, hook_MsSaveItemUse)
             ;
     }
 }

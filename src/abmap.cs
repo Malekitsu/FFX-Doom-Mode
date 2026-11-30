@@ -13,8 +13,10 @@ public static unsafe class SphereGridChange
     // Under the mod's resources folder (src/resources/grid, copied by the Fahrenheit SDK).
     private const string EXPERT_FILE = "sphere-grid-expert.bin";
 
-    private const int EXPERT_NODE_COUNT = 828;
+    internal const int  EXPERT_NODE_COUNT = 828;
+    internal const uint EXPERT_GRID_TYPE  = 2;   // SaveData.config_grid_type
 
+    // One byte per node: the node types the modded Expert grid starts with.
     public static byte* expert_ptr;
 
     private static void alloc_file(string path, ref nint ptr)
@@ -47,9 +49,12 @@ public static unsafe class SphereGridChange
     {
         MyModule.ChangeSphereGrid.chain_from(MyModule.hook_ChangeSphereGrid).fnptr!(save_sphere_grid);
 
+        // The game only fills the grid of a new save: nothing recorded for the previous game applies to it.
+        MyModule.resetSphereRecords();
+
         // Only the Expert grid is modded: the new game event (efl test20.ebp) no longer offers the choice and always sets 2.
         // Any other type keeps the game's own grid.
-        if (Globals.save_data->config_grid_type != 2) return;
+        if (Globals.save_data->config_grid_type != EXPERT_GRID_TYPE) return;
         byte* changed_grid_ptr = expert_ptr;
         logger.Info("Grid Changed");
         for (int i = 0; i < EXPERT_NODE_COUNT; i++)

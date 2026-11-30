@@ -21,6 +21,7 @@ public unsafe partial class MyModule : FhModule
     {
         SphereGridChange.load(mod_context.Paths.ResourcesDir);
         FhApi.Events.Common.GameLoop.PostUpdate.subscribe(post_update);
+        FhApi.Events.Common.GameLoop.PostLoadGame.subscribe(onGameLoaded);
         return applyHooks();
     }
 }
