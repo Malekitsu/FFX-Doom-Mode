@@ -1,0 +1,21 @@
+﻿<!--
+The mod's project file. Fahrenheit builds the mod's manifest from these properties:
+https://github.com/fahrenheit-crew/fahrenheit/wiki/Manifests#manifests-for-code-mods.
+The Sdk version must match the Fahrenheit release the mod runs on.
+The Sdk copies efl/x/** and resources/** next to the dll by itself.
+-->
+<Project Sdk="Fahrenheit.Sdk/1.0.0-alpha12">
+    <PropertyGroup>
+        <AssemblyName>ffx_doom</AssemblyName>
+        <AssemblyTitle>FFX Doom Mode</AssemblyTitle>
+        <Product>FFX Doom Mode</Product>
+        <Description>Makes FINAL FANTASY X much harder while keeping the original monster behavior.</Description>
+        <Version>2.0.0</Version>
+        <Authors>Malekith</Authors>
+        <RepositoryType>git</RepositoryType>
+        <RepositoryUrl>https://github.com/Malekitsu/FFX-Doom-Mode</RepositoryUrl>
+        <FhManifestHomePage>https://github.com/Malekitsu/FFX-Doom-Mode</FhManifestHomePage>
+        <FhManifestFlags>SEPARATE_SAVES</FhManifestFlags>
+        <RootNamespace>ffx_doom</RootNamespace>
+    </PropertyGroup>
+</Project>
