@@ -29,13 +29,16 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 
 ### Weapons and armor
 
-- Break Damage Limit, Evade & Counter, Triple Overdrive and Overdrive → AP can no longer be customized. Every character already breaks the damage limit.
+- These abilities can no longer be customized: Break Damage Limit, Break HP Limit, Break MP Limit, Evade & Counter, Triple Overdrive, Overdrive → AP, Auto-Med, Auto-Phoenix and Ribbon.
+- Every character breaks the damage, HP and MP limits without any ability: damage and HP go up to 99,999, MP up to 9,999.
 - Gear that comes with Evade & Counter or Triple Overdrive, such as the Celestial Weapons, has Counterattack or Double Overdrive instead.
 - Counterattack is customized with 1 Clear Sphere. It needed a Friend Sphere.
-- Strength +3%, +5% and +10% now give +5%, +10% and +15%. The same goes for Magic. +20% is unchanged. Gear you already own gets the new values.
+- Strength +3%, +5% and +10% now give +5%, +10% and +15%. The same goes for Magic, Defense and Magic Def. +20% is unchanged. Gear you already own gets the new values.
 - One MP Cost becomes **Quarter MP Cost**: commands cost a quarter of their MP, rounded up, instead of 1 MP.
 - Sensor works for the whole party as long as any party member has it equipped, including the ones in reserve.
-- Capture is removed from all gear. The Monster Arena still sells its weapons, without Capture.
+- No Encounters only works against weaker enemies: at least one party member must have reached the level cap of the area.
+- The elemental defenses no longer halve, cancel or absorb damage. Ward, Proof and Eater are now **-40%**, **-60%** and **-80%** to the damage of that element, and are named that way (for example Fire -40%). Aeons keep their own elemental defenses.
+- Capture, Auto-Med, Auto-Phoenix and Ribbon are removed from the gear you buy and from monster drops. The Monster Arena still sells its weapons, without Capture. Greater Sphere, Shinryu and Penance still drop armor with Auto-Phoenix, Auto-Med and Ribbon.
 
 ### Text
 

@@ -62,6 +62,13 @@ public unsafe partial class MyModule
 
     internal static FhCallHandle<d_SensorActive> SensorActive => new(new FhCallLocation("FFX.exe", 0x38F9E0));
 
+    // The damage of an attack with elements against a target: x1.5 per weakness, else full, half, none or negative (absorbed).
+    // It only reads the target's elemental flags. One caller, in the damage calculation. Found on 2026-11-30 (see abilities.cs).
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_ElementalDamage(Chr* target, Command* command, int elements, int damage);
+
+    internal static FhCallHandle<d_ElementalDamage> ElementalDamage => new(new FhCallLocation("FFX.exe", 0x38A360));
+
     // One delegate per hook. The same instance installs the hook (hook) and later finds the hook's place
     // in the chain to call the original function (chain_from). Fahrenheit keeps it alive once hooked.
     internal static FhCall.d_MsApUp         hook_MsApUp               = null!;
@@ -80,6 +87,8 @@ public unsafe partial class MyModule
     internal static FhCall.d_MsSaveItemUse  hook_MsSaveItemUse        = null!;
     internal static FhCall.d_MsGetCommandMP hook_MsGetCommandMP       = null!;
     internal static d_SensorActive          hook_SensorActive         = null!;
+    internal static d_ElementalDamage       hook_ElementalDamage      = null!;
+    internal static FhCall.d_MsBattleEncountExe hook_MsBattleEncountExe = null!;
 
     private void createHookDelegates()
     {
@@ -99,6 +108,8 @@ public unsafe partial class MyModule
         hook_MsSaveItemUse       = h_MsSaveItemUse;
         hook_MsGetCommandMP      = h_MsGetCommandMP;
         hook_SensorActive        = h_SensorActive;
+        hook_ElementalDamage     = h_ElementalDamage;
+        hook_MsBattleEncountExe  = h_MsBattleEncountExe;
     }
 
     private bool applyHooks()
@@ -119,6 +130,8 @@ public unsafe partial class MyModule
             && FhCall.MsSaveItemUse.hook(this, hook_MsSaveItemUse)
             && FhCall.MsGetCommandMP.hook(this, hook_MsGetCommandMP)
             && SensorActive.hook(this, hook_SensorActive)
+            && ElementalDamage.hook(this, hook_ElementalDamage)
+            && FhCall.MsBattleEncountExe.hook(this, hook_MsBattleEncountExe)
             ;
     }
 }

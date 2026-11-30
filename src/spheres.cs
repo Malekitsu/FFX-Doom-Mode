@@ -90,6 +90,8 @@ public unsafe partial class MyModule
         loot->steal_loot.item_common = allowedItem(loot->steal_loot.item_common);
         loot->steal_loot.item_rare   = allowedItem(loot->steal_loot.item_rare);
         loot->steal_loot.item_bribe  = allowedItem(loot->steal_loot.item_bribe);
+
+        filterGearLoot(&loot->equipment_loot); // abilities.cs
     }
 
     private static void filterItemLoot(ChrItemLoot* loot)

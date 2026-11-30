@@ -151,7 +151,12 @@ public unsafe partial class MyModule
 
     private string getFieldName()
     {
-        byte* fn = &Globals.Battle.btl->field_name[0];
+        return fieldName(&Globals.Battle.btl->field_name[0]);
+    }
+
+    // The four letters getArea knows an area by, from a field name of the game (the battle's, or one of the field list).
+    private static string fieldName(byte* fn)
+    {
         return $"{(char)*fn}{(char)*(fn + 1)}{(char)*(fn + 2)}{(char)*(fn + 3)}";
     }
 

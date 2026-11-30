@@ -3,6 +3,7 @@ using Fahrenheit;
 using Fahrenheit.FFX;
 using Fahrenheit.FFX.Battle;
 using Fahrenheit.FFX.Ids;
+using Windows.Win32.System.Memory;
 using FhCall = Fahrenheit.FFX.FhCall;
 
 namespace ffx_doom;
@@ -10,11 +11,15 @@ namespace ffx_doom;
 // Changes to the auto-abilities of weapons and armor.
 //  - Evade & Counter and Triple Overdrive are out of the game: gear that already has one (found, dropped, celestial)
 //    reads and works as Counterattack and Double Overdrive.
-//  - Strength and Magic +3%, +5%, +10% give +5%, +10%, +15%; +20% stays.
+//  - Strength, Magic, Defense and Magic Def +3%, +5%, +10% give +5%, +10%, +15%; +20% stays.
 //  - One MP Cost takes 75% off the MP cost instead of making it 1.
 //  - Sensor works for everyone while anyone in the party has it, reserves included.
+//  - No Encounters only works where someone in the party has reached the area's level.
+//  - Elemental Ward, Proof and Eater take 40%, 60% and 80% off the damage of the seven characters.
+//  - Every character has Break HP Limit and Break MP Limit.
+//  - Capture, Auto-Med, Auto-Phoenix and Ribbon are on no gear.
 // Which abilities can be customized is data: the recipes in efl/.../jppc/battle/kernel/kaizou.bin.
-// No gear has Capture: that is data too, weapon.bin and shop_arms.bin in the same folder.
+// The gear the game hands out and the shops sell is data too: weapon.bin and shop_arms.bin in the same folder.
 // The new names and descriptions are in efl/.../new_*/battle/kernel/a_ability.bin, one file per language.
 public unsafe partial class MyModule
 {
@@ -28,16 +33,45 @@ public unsafe partial class MyModule
         [AutoAbilityIds.TRIPLE_OVERDRIVE] = AutoAbilityIds.DOUBLE_OVERDRIVE,
     };
 
-    // Strength +x% and Magic +x%: the percent each one adds to the damage dealt. The ids keep the game's numbers.
-    private static readonly Dictionary<ushort, byte> AbilityDamageBonus = new()
+    // Abilities no gear has. Here for what monsters drop (filterGearLoot); the gear tables weapon.bin and
+    // shop_arms.bin are data files made without them, by the same list in make_ability_files.py.
+    private static readonly HashSet<ushort> RemovedAbilities =
+    [
+        AutoAbilityIds.CAPTURE, AutoAbilityIds.AUTO_MED, AutoAbilityIds.AUTO_PHOENIX, AutoAbilityIds.RIBBON,
+    ];
+
+    // Strength, Magic, Defense and Magic Def +x%: the percent each one adds to the damage dealt, or takes off
+    // the damage received. The ids keep the game's numbers.
+    private static readonly Dictionary<ushort, byte> AbilityPercents = new()
     {
-        [AutoAbilityIds.STRENGTH_3]  = 5,  [AutoAbilityIds.MAGIC_3]  = 5,
-        [AutoAbilityIds.STRENGTH_5]  = 10, [AutoAbilityIds.MAGIC_5]  = 10,
-        [AutoAbilityIds.STRENGTH_10] = 15, [AutoAbilityIds.MAGIC_10] = 15,
+        [AutoAbilityIds.STRENGTH_3]  = 5,  [AutoAbilityIds.MAGIC_3]  = 5,  [AutoAbilityIds.DEFENSE_3]  = 5,  [AutoAbilityIds.MAGIC_DEF_3]  = 5,
+        [AutoAbilityIds.STRENGTH_5]  = 10, [AutoAbilityIds.MAGIC_5]  = 10, [AutoAbilityIds.DEFENSE_5]  = 10, [AutoAbilityIds.MAGIC_DEF_5]  = 10,
+        [AutoAbilityIds.STRENGTH_10] = 15, [AutoAbilityIds.MAGIC_10] = 15, [AutoAbilityIds.DEFENSE_10] = 15, [AutoAbilityIds.MAGIC_DEF_10] = 15,
     };
 
     // One MP Cost: the MP cost is divided by this.
     private const int OneMpCostDivisor = 4;
+
+    // What an elemental defence on the armor takes off the damage of the seven characters, in percent.
+    // The game's own three outcomes are half damage (Ward), no damage (Proof) and damage turned into HP (Eater).
+    private const int WardReduction  = 40;
+    private const int ProofReduction = 60;
+    private const int EaterReduction = 80;
+
+    // The game's switch for random encounters: 1 while they can happen. The game clears it when someone in the
+    // party has No Encounters on their gear (MsSetSaveParam) and reads it when it rolls for an encounter.
+    private const nint EncountersAllowed = 0xD2A9D7;
+
+    // Constants in the game's code. It picks a character's HP limit (9,999 or 99,999) and MP limit (999 or 9,999)
+    // from Break HP Limit and Break MP Limit in two functions, each time as "low limit + (has the ability ? extra : 0)".
+    // The extra becomes 0 and the low limit becomes the high one, so the ability no longer matters.
+    private static readonly (nint offset, int game_value, int value)[] LimitConstants =
+    [
+        (0x3867D3, 0x15F90, 0), (0x3867D8, 9999, 99999), // MsSetSaveParam (stats outside battle): HP
+        (0x3867FB, 0x2328,  0), (0x386800, 999,  9999),  // MsSetSaveParam: MP
+        (0x38D2CA, 0x15F90, 0), (0x38D2CF, 9999, 99999), // MsLimitStatusProcess (in battle): HP
+        (0x38D33E, 0x2328,  0), (0x38D343, 999,  9999),  // MsLimitStatusProcess: MP
+    ];
 
     private static AutoAbility* autoAbility(ushort ability) => excelEntry<AutoAbility>(AbilityTable, ability - AbilityIdBase);
 
@@ -51,7 +85,101 @@ public unsafe partial class MyModule
         if (abilities == null || sizeof(AutoAbility) != *(ushort*)(abilities + ExcelEntrySize)) return;
 
         foreach ((ushort removed, ushort fallback) in AbilityFallbacks) *autoAbility(removed) = *autoAbility(fallback);
-        foreach ((ushort ability, byte percent) in AbilityDamageBonus)  autoAbility(ability)->stat_inc_amount = percent;
+        foreach ((ushort ability, byte percent) in AbilityPercents)     autoAbility(ability)->stat_inc_amount = percent;
+    }
+
+    // Break HP Limit and Break MP Limit for everyone: see LimitConstants. Done once, when the mod starts.
+    // A constant that is not the game's own means another FFX.exe: nothing is changed then.
+    private static void breakHpMpLimits()
+    {
+        foreach ((nint offset, int game_value, int _) in LimitConstants)
+        {
+            if (FhUtil.get_at<int>(offset) == game_value) continue;
+            logger.Error($"Break HP/MP Limit not applied: FFX.exe+0x{offset:X} is not {game_value}");
+            return;
+        }
+
+        foreach ((nint offset, int _, int value) in LimitConstants)
+        {
+            int* constant = FhUtil.ptr_at<int>(offset);
+            using (new FhVirtualProtectScope<int>(constant, PAGE_PROTECTION_FLAGS.PAGE_EXECUTE_READWRITE)) *constant = value;
+        }
+        logger.Info("Break HP Limit and Break MP Limit apply to everyone");
+    }
+
+    // A monster's gear abilities, per character: a weapon list and an armor list of 8, slot 0 an ability the gear
+    // always has (0: none), slots 1..7 the ones it can get. A removed ability leaves slot 0 empty; in the other
+    // slots another ability of the same list takes its place, because the game has no list with an empty slot there.
+    // A list with nothing else (Greater Sphere, Shinryu, Penance) is left as it is.
+    private const int GearLootLists    = 14;
+    private const int GearLootListSize = 8;
+
+    private static void filterGearLoot(ChrEquipmentLoot* gear)
+    {
+        ushort* list = (ushort*)&gear->abilities_tidus;
+        for (int l = 0; l < GearLootLists; l++, list += GearLootListSize)
+        {
+            if (RemovedAbilities.Contains(list[0])) list[0] = 0;
+
+            ushort kept = 0;
+            for (int slot = 1; slot < GearLootListSize && kept == 0; slot++)
+                if (!RemovedAbilities.Contains(list[slot])) kept = list[slot];
+            if (kept == 0) continue;
+
+            for (int slot = 1; slot < GearLootListSize; slot++)
+                if (RemovedAbilities.Contains(list[slot])) list[slot] = kept;
+        }
+    }
+
+    // The damage of an attack with elements, after the target's weaknesses and defences.
+    // For the seven characters the game's half, none and absorbed become WardReduction, ProofReduction and EaterReduction.
+    // Which of them applies (several elements, a weakness first) stays the game's decision: it is asked with a
+    // known amount, which changes nothing in the game.
+    private const int ElementProbe = 1000;
+
+    public int h_ElementalDamage(Chr* target, Command* command, int elements, int damage)
+    {
+        int result = ElementalDamage.chain_from(hook_ElementalDamage).fnptr!(target, command, elements, damage);
+
+        long chr_id = target - Globals.Battle.player_characters;
+        if (elements == 0 || chr_id < 0 || chr_id >= GridCharacters) return result;
+
+        int probe     = ElementalDamage.chain_from(hook_ElementalDamage).fnptr!(target, command, elements, ElementProbe);
+        int reduction = probe < 0                 ? EaterReduction
+                      : probe == 0                ? ProofReduction
+                      : probe == ElementProbe / 2 ? WardReduction
+                      : 0;
+        return reduction == 0 ? result : damage * (100 - reduction) / 100;
+    }
+
+    // The game rolls for a random encounter here. No Encounters only works against weaker enemies: someone in
+    // the party must have reached the level of the area (areaApValues, the same level that limits AP).
+    // Otherwise the game's switch is put back on for the roll.
+    public int h_MsBattleEncountExe(int field_id, int group_idx, float walked_delta)
+    {
+        byte* allowed    = FhUtil.ptr_at<byte>(EncountersAllowed);
+        byte  game_value = *allowed;
+        if (game_value == 0 && !partyHasAreaLevel(field_id)) *allowed = 1;
+
+        int result = FhCall.MsBattleEncountExe.chain_from(hook_MsBattleEncountExe).fnptr!(field_id, group_idx, walked_delta);
+        *allowed = game_value;
+        return result;
+    }
+
+    private bool partyHasAreaLevel(int field_id)
+    {
+        int field_idx = FhCall.MsBtlListFieldNum.fnptr!(field_id);
+        if (field_idx < 0) return true; // not a field with battles: nothing to decide
+
+        BtlBinField* field      = FhCall.MsBtlListField.fnptr!(field_idx);
+        int          area_level = areaApValues[getArea(fieldName(&field->name[0]))];
+
+        for (int chr_id = 0; chr_id < GridCharacters; chr_id++)
+        {
+            PlySave* ply = &Globals.save_data->ply_saves[chr_id];
+            if (ply->join && ply->slv_spent + ply->slv_available >= area_level) return true;
+        }
+        return false;
     }
 
     // What a command costs a character in battle: the game shows this number and takes it from the MP.

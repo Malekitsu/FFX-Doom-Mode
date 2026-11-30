@@ -1,5 +1,9 @@
+using System.Runtime.Versioning;
 using Fahrenheit;
 using Fahrenheit.FFX;
+
+// The mod only ever runs inside the game's Windows process. Fahrenheit marks its Windows-only helpers with the same version.
+[assembly: SupportedOSPlatform("windows5.1.2600")]
 
 namespace ffx_doom;
 
@@ -22,6 +26,7 @@ public unsafe partial class MyModule : FhModule
         SphereGridChange.load(mod_context.Paths.ResourcesDir);
         FhApi.Events.Common.GameLoop.PostUpdate.subscribe(post_update);
         FhApi.Events.Common.GameLoop.PostLoadGame.subscribe(onGameLoaded);
+        breakHpMpLimits();
         return applyHooks();
     }
 }
