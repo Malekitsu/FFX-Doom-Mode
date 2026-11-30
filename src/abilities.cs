@@ -216,4 +216,71 @@ public unsafe partial class MyModule
         }
         return 0;
     }
+
+    // ---- debug --------------------------------------------------------------------------------------------------
+
+    // Every loaded save gets the gear below, to test the changes above. A piece the inventory already holds
+    // (same owner, kind and abilities) is not given again, so loading many times does not fill the inventory.
+    // Only abilities the mod allows. Must be false in a release.
+    private const bool DebugGiveGear = true;
+
+    private static readonly (int owner, bool armor, ushort[] abilities)[] DebugGear =
+    [
+        (PlySaveId.PC_TIDUS,   false, [AutoAbilityIds.STRENGTH_3, AutoAbilityIds.STRENGTH_5, AutoAbilityIds.STRENGTH_10, AutoAbilityIds.STRENGTH_20]),
+        (PlySaveId.PC_LULU,    false, [AutoAbilityIds.MAGIC_3, AutoAbilityIds.MAGIC_5, AutoAbilityIds.MAGIC_10, AutoAbilityIds.MAGIC_20]),
+        (PlySaveId.PC_LULU,    false, [AutoAbilityIds.ONE_MP_COST, AutoAbilityIds.MAGIC_BOOSTER]),
+        (PlySaveId.PC_KIMAHRI, false, [AutoAbilityIds.SENSOR, AutoAbilityIds.COUNTERATTACK]),
+        (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.DEFENSE_3, AutoAbilityIds.DEFENSE_5, AutoAbilityIds.DEFENSE_10, AutoAbilityIds.DEFENSE_20]),
+        (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.MAGIC_DEF_3, AutoAbilityIds.MAGIC_DEF_5, AutoAbilityIds.MAGIC_DEF_10, AutoAbilityIds.MAGIC_DEF_20]),
+        (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.FIRE_WARD]),
+        (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.FIREPROOF]),
+        (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.FIRE_EATER]),
+        (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.NO_ENCOUNTERS]),
+    ];
+
+    // The values every piece in the game's own gear tables (weapon.bin) has, weapons and armor alike.
+    private const byte DebugGearFormula = 1, DebugGearPower = 16, DebugGearCrit = 3, DebugGearSlots = 4;
+    private const byte GearTypeArmor = 1;      // Equipment.type: 0 weapon, 1 armor
+    private const ushort NoAbility = 0x00FF;   // an empty ability slot
+    private const int    GearInventorySize = 200;
+
+    private static void debugGiveGear()
+    {
+        if (sizeof(Equipment) != 0x16) return; // the game's gear entry
+
+        int added = 0;
+        foreach ((int owner, bool armor, ushort[] abilities) in DebugGear)
+        {
+            Equipment gear = default;
+            gear.owner        = (byte)owner;
+            gear.type         = armor ? GearTypeArmor : (byte)0;
+            gear.dmg_formula  = DebugGearFormula;
+            gear.power        = DebugGearPower;
+            gear.crit_bonus   = DebugGearCrit;
+            gear.slot_count   = DebugGearSlots;
+            for (int slot = 0; slot < DebugGearSlots; slot++)
+                gear.abilities[slot] = slot < abilities.Length ? abilities[slot] : NoAbility;
+
+            if (inventoryHolds(&gear)) continue;
+
+            FhCall.MsSetWeaponName.fnptr!(&gear);                 // the name and model the game gives such a piece
+            if (FhCall.FUN_003ab910.fnptr!(&gear) == 0) break;    // adds it to the first free slot; 0: inventory full
+            added++;
+        }
+        logger.Info($"Debug: {added} pieces of gear added to the inventory");
+    }
+
+    private static bool inventoryHolds(Equipment* gear)
+    {
+        for (int i = 0; i < GearInventorySize; i++)
+        {
+            Equipment* owned = &Globals.save_data->equipment[i];
+            if (!owned->exists || owned->owner != gear->owner || owned->type != gear->type) continue;
+
+            bool same = true;
+            for (int slot = 0; slot < DebugGearSlots && same; slot++) same = owned->abilities[slot] == gear->abilities[slot];
+            if (same) return true;
+        }
+        return false;
+    }
 }
