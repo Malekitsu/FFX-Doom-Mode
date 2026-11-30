@@ -10,7 +10,7 @@ The Sdk copies efl/x/** and resources/** next to the dll by itself.
         <AssemblyTitle>FFX Doom Mode</AssemblyTitle>
         <Product>FFX Doom Mode</Product>
         <Description>Makes FINAL FANTASY X much harder while keeping the original monster behavior.</Description>
-        <Version>2.0.0</Version>
+        <Version>1.1.0</Version>
         <Authors>Malekith</Authors>
         <RepositoryType>git</RepositoryType>
         <RepositoryUrl>https://github.com/Malekitsu/FFX-Doom-Mode</RepositoryUrl>

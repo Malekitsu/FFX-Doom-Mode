@@ -10,6 +10,9 @@ namespace ffx_doom;
 // Scripted battles (bosses, story fights) are never affected.
 public unsafe partial class MyModule
 {
+    // Off for now: no monster becomes an elite. Set to true to bring them back.
+    private const bool EliteEnabled = false;
+
     private const double EliteChance     = 0.05;
     private const int    EliteHpMult     = 5;
     private const uint   EliteDamageMult = 2;
@@ -67,6 +70,8 @@ public unsafe partial class MyModule
     // From doomMonsters, after the area stats are applied: decides whether this spawn is an elite.
     private void rollElite(Chr* mon, uint chr_id)
     {
+        if (!EliteEnabled) return;
+
         int slot = (int)chr_id - 0x14;
         if (slot < 0 || slot >= MonsterSlots) return;
 

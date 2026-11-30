@@ -802,7 +802,7 @@ public unsafe partial class MyModule
             }
             if (baseHP == 9999) //shiva
             {
-                hp *= 3/5;
+                hp *= 0.6;
             }
 
         }
@@ -895,8 +895,8 @@ public unsafe partial class MyModule
     private bool modifyGhyScale = false;
     private bool fixRonso = false;
     private int count = 0;
-    int biranHP = 20000;
-    int yenkeHP = 15000;
+    const int biranHP = 20000;
+    const int yenkeHP = 15000;
     private void post_update(UpdateLoopEventArgs args)
     {
         updateElites();
@@ -932,38 +932,28 @@ public unsafe partial class MyModule
 
         if (fixRonso && Globals.Battle.monster_characters is not null)
         {
-            for (uint i = 0x14; i < 0x14 + 2; i++)
+            Chr* biran = Globals.Battle.monster_characters + 0;
+            Chr* yenke = Globals.Battle.monster_characters + 1;
+
+            if (biran->ram.max_hp != biranHP || yenke->ram.max_hp != yenkeHP)
             {
-                Chr* biran = Globals.Battle.monster_characters + 0;
-                Chr* yenke = Globals.Battle.monster_characters + 1;
-                if (biran == null || yenke == null)
-                {
-                    continue;
-                }
+                biran->ram.max_hp = biranHP;
+                biran->ram.hp = biran->ram.max_hp;
+                biran->ram.strength = 35;
+                biran->ram.magic = 30;
 
-                if (biran->ram.max_hp != biranHP || yenke->ram.max_hp != yenkeHP)
-                {
-                    biran->ram.max_hp = biranHP;
-                    biran->ram.hp = biran->ram.max_hp;
-                    biran->ram.strength = 35;
-                    biran->ram.magic = 30;
+                yenke->ram.max_hp = yenkeHP;
+                yenke->ram.hp = yenke->ram.max_hp;
+                yenke->ram.strength = 30;
+                yenke->ram.magic = 35;
+            }
 
-                    yenke->ram.max_hp = yenkeHP;
-                    yenke->ram.hp = yenke->ram.max_hp;
-                    yenke->ram.strength = 30;
-                    yenke->ram.magic = 35;
-                }
-                    
-
-                count++;
-                if (count >= 300)
-                {
-                    count = 0;
-                    fixRonso = false;
-                    biranHP = 0;
-                    yenkeHP = 0;
-                }
-
+            // 150 frames, the same window as before (the old loop counted twice per frame up to 300).
+            count++;
+            if (count >= 150)
+            {
+                count = 0;
+                fixRonso = false;
             }
         }
         else fixRonso = false;
