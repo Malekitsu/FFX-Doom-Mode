@@ -56,6 +56,12 @@ public unsafe partial class MyModule
     internal static FhCallHandle<d_AbmapVoid>      AbmapStoreToSave    => new(new FhCallLocation("FFX.exe", 0x65BB70)); // grid on screen -> save data
     internal static FhCallHandle<d_AbmapVoid>      AbmapRefreshMenus   => new(new FhCallLocation("FFX.exe", 0x647210)); // ability lists of the grid screen
 
+    // Whether the battle shows the enemy's data (Sensor): 0 no, -1 yes. Found in the same FFX.exe on 2026-11-30 (see abilities.cs).
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_SensorActive();
+
+    internal static FhCallHandle<d_SensorActive> SensorActive => new(new FhCallLocation("FFX.exe", 0x38F9E0));
+
     // One delegate per hook. The same instance installs the hook (hook) and later finds the hook's place
     // in the chain to call the original function (chain_from). Fahrenheit keeps it alive once hooked.
     internal static FhCall.d_MsApUp         hook_MsApUp               = null!;
@@ -72,6 +78,8 @@ public unsafe partial class MyModule
     internal static d_AbmapUseSphere        hook_AbmapUseSphere       = null!;
     internal static d_AbmapCanUseSphere     hook_AbmapCanUseSphere    = null!;
     internal static FhCall.d_MsSaveItemUse  hook_MsSaveItemUse        = null!;
+    internal static FhCall.d_MsGetCommandMP hook_MsGetCommandMP       = null!;
+    internal static d_SensorActive          hook_SensorActive         = null!;
 
     private void createHookDelegates()
     {
@@ -89,6 +97,8 @@ public unsafe partial class MyModule
         hook_AbmapUseSphere      = h_AbmapUseSphere;
         hook_AbmapCanUseSphere   = h_AbmapCanUseSphere;
         hook_MsSaveItemUse       = h_MsSaveItemUse;
+        hook_MsGetCommandMP      = h_MsGetCommandMP;
+        hook_SensorActive        = h_SensorActive;
     }
 
     private bool applyHooks()
@@ -107,6 +117,8 @@ public unsafe partial class MyModule
             && AbmapUseSphere.hook(this, hook_AbmapUseSphere)
             && AbmapCanUseSphere.hook(this, hook_AbmapCanUseSphere)
             && FhCall.MsSaveItemUse.hook(this, hook_MsSaveItemUse)
+            && FhCall.MsGetCommandMP.hook(this, hook_MsGetCommandMP)
+            && SensorActive.hook(this, hook_SensorActive)
             ;
     }
 }

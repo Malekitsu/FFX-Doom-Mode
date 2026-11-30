@@ -949,6 +949,8 @@ public unsafe partial class MyModule
     private void post_update(UpdateLoopEventArgs args)
     {
         updateElites();
+        clearSphereReachesWholeGrid();
+        changeAutoAbilities();
 
         if (modifyGhyScale && Globals.Battle.monster_characters is not null)
         {
@@ -1107,6 +1109,7 @@ public void changeGridNode(int param_1, int node_idx)
     //if (param_1 == 35) param_1 -= 1;
     //if (param_1 == 36) param_1 += 2;
     if (param_1 == 5) param_1 = 3;
+    recordNodeChange(node_idx, param_1);
     ChangeNode.chain_from(hook_ChangeNode).fnptr!(param_1, node_idx);
 
     logger.Info("grid end");
@@ -1179,6 +1182,7 @@ public void battleEnded()
 
         }
 
+        changeAutoAbilities(); // the game reads the +x% of the equipped gear in here
         FhCall.MsSetSaveParam.chain_from(hook_MsSetSaveParam).fnptr!(chr_id);
 
 

@@ -12,7 +12,7 @@ namespace ffx_doom;
 //  - Attribute, Master, Friend, Teleport and Warp Spheres are out of the game: wherever one would be given, a Clear Sphere is given.
 //  - Special, Skill, Wht Magic and Blk Magic Spheres: at most 6 of each in a playthrough; past that an Ability Sphere is given.
 //  - The Clear Sphere undoes a stat sphere: it only works on a node that a Strength, Defense, ... HP, MP or Luck Sphere
-//    filled; the node becomes empty again and that sphere goes back to the inventory.
+//    filled, anywhere on the grid; the node becomes empty again and that sphere goes back to the inventory.
 public unsafe partial class MyModule
 {
     private static readonly HashSet<ushort> RemovedSpheres =
@@ -38,21 +38,16 @@ public unsafe partial class MyModule
     // Sphere.special_role of the Clear Sphere (sphere.bin entry 28, item 0x205F).
     private const int ClearSphereRole = 23;
 
-    // The stat a node gives -> the sphere that puts that stat on an empty node. The game has this link only in code
-    // (the switch of AbmapUseSphere turns each of these spheres into a node type), not in a table.
-    private static readonly Dictionary<SphereTargets, ushort> StatSphereItems = new()
-    {
-        [SphereTargets.STRENGTH]      = ItemId.ITEM_STRENGTH_SPHERE,
-        [SphereTargets.DEFENSE]       = ItemId.ITEM_DEFENSE_SPHERE,
-        [SphereTargets.MAGIC]         = ItemId.ITEM_MAGIC_SPHERE,
-        [SphereTargets.MAGIC_DEFENSE] = ItemId.ITEM_MAGIC_DEF_SPHERE,
-        [SphereTargets.AGILITY]       = ItemId.ITEM_AGILITY_SPHERE,
-        [SphereTargets.EVASION]       = ItemId.ITEM_EVASION_SPHERE,
-        [SphereTargets.ACCURACY]      = ItemId.ITEM_ACCURACY_SPHERE,
-        [SphereTargets.LUCK]          = ItemId.ITEM_LUCK_SPHERE,
-        [SphereTargets.HP]            = ItemId.ITEM_HP_SPHERE,
-        [SphereTargets.MP]            = ItemId.ITEM_MP_SPHERE,
-    };
+    // What a node made by a stat sphere gives: one of these, never an ability.
+    private const SphereTargets StatTargets =
+          SphereTargets.STRENGTH | SphereTargets.DEFENSE | SphereTargets.MAGIC   | SphereTargets.MAGIC_DEFENSE
+        | SphereTargets.AGILITY  | SphereTargets.LUCK    | SphereTargets.EVASION | SphereTargets.ACCURACY
+        | SphereTargets.HP       | SphereTargets.MP;
+
+    // The nodes a stat sphere filled: node -> the item used. Recorded when it happens: nothing in a save says how a
+    // node got its type, and comparing with the mod's grid file is wrong for any save started with another version of it.
+    // Kept with each save game through Fahrenheit's local state (gridreset.cs).
+    private static readonly Dictionary<ushort, ushort> statSphereNodes = new();
 
     // ---- what the player can get --------------------------------------------------------------------------------
 
@@ -107,25 +102,71 @@ public unsafe partial class MyModule
 
     // ---- Clear Sphere -------------------------------------------------------------------------------------------
 
-    // The stat sphere that filled this node, or 0: the node gives a stat and the grid did not have that node type
-    // there at the start of the game. Only the modded Expert grid is known.
-    private static ushort statSphereUsedOn(int node_idx)
+    // The stat sphere that filled this node, or 0.
+    private static ushort statSphereUsedOn(int node_idx) => statSphereNodes.GetValueOrDefault((ushort)node_idx);
+
+    // The sphere being used on the grid, while the game applies it (set by h_AbmapUseItem); 0 otherwise.
+    private static int sphereInUse;
+
+    // Called from the ChangeNode hook, when a sphere gives a node a new type. The game only stores the change there
+    // and writes the node some 20 frames later, after the animation: the node itself cannot be read back at once.
+    // A key or a Clear Sphere leaves an empty node, a stat sphere a node that gives a stat: the second kind is
+    // recorded, the first kind ends any record of the node.
+    private static void recordNodeChange(int node_idx, int new_type)
     {
-        if (Globals.save_data->config_grid_type != SphereGridChange.EXPERT_GRID_TYPE) return 0;
-        if (node_idx < 0 || node_idx >= SphereGridChange.EXPERT_NODE_COUNT || !gridDataLayoutOk()) return 0;
+        if (sphereInUse == 0) return;
 
-        NodeType now = Globals.SphereGrid.lpamng->nodes[node_idx].node_type;
-        if (now == NodeType.NULL || (byte)now == SphereGridChange.expert_ptr[node_idx]) return 0;
+        bool gives_stat = gridDataLayoutOk()
+            && (excelEntry<SphereGridNodeType>(NodeTypeTable, new_type)->sphere_effect & StatTargets) != 0;
 
-        SphereTargets stat = excelEntry<SphereGridNodeType>(NodeTypeTable, (int)now)->sphere_effect;
-        return StatSphereItems.GetValueOrDefault(stat);
+        if (gives_stat) statSphereNodes[(ushort)node_idx] = (ushort)sphereInUse;
+        else            statSphereNodes.Remove((ushort)node_idx);
+        logger.Info($"Node {node_idx} becomes type {new_type} with item 0x{sphereInUse:X4}: {(gives_stat ? "recorded as filled by a stat sphere" : "no longer recorded")}");
+    }
+
+    // The game lists the targets of a sphere among the nodes next to the character, or on the whole grid when the
+    // sphere's range is UNLIMITED. The Clear Sphere reaches the whole grid. Set in the table the game has loaded,
+    // so it holds for every language; called every frame because the game can load its tables again.
+    private static void clearSphereReachesWholeGrid()
+    {
+        byte* spheres = excelTable(SphereTable);
+        if (spheres == null || sizeof(Sphere) != *(ushort*)(spheres + ExcelEntrySize)) return;
+
+        Sphere* sphere = (Sphere*)(spheres + *(uint*)(spheres + ExcelDataOffset));
+        for (int idx = *(ushort*)(spheres + ExcelFirstIdx); idx <= *(ushort*)(spheres + ExcelLastIdx); idx++, sphere++)
+        {
+            if (sphere->special_role == ClearSphereRole) sphere->range = SphereRange.UNLIMITED;
+        }
     }
 
     // The game asks this for every node when it shows where a sphere can go, and again when the sphere is used.
+    // Only a node a stat sphere filled is a target for the Clear Sphere. A lock never is; a lock that was opened
+    // and then filled with a stat sphere is, and it stays open.
     public int h_AbmapCanUseSphere(int special_role, int node_idx, SphereGridNodeType* node_type, int chr_id)
     {
         int usable = AbmapCanUseSphere.chain_from(hook_AbmapCanUseSphere).fnptr!(special_role, node_idx, node_type, chr_id);
         if (special_role == ClearSphereRole && usable != 0 && statSphereUsedOn(node_idx) == 0) return 0;
         return usable;
+    }
+
+    // ---- debug --------------------------------------------------------------------------------------------------
+
+    // Every loaded save gets one more of each sphere the mod allows, to test the rules above. The limited ones
+    // do not count towards their limit. Must be false in a release.
+    private const bool DebugGiveSpheres = true;
+
+    private static void debugGiveSpheres()
+    {
+        if (!gridDataLayoutOk()) return;
+
+        byte* items = excelTable(ItemTable);
+        int   last  = *(ushort*)(items + ExcelLastIdx);
+        for (int idx = *(ushort*)(items + ExcelFirstIdx); idx <= last; idx++)
+        {
+            ushort item = (ushort)(ItemIdBase + idx);
+            if (excelEntry<PCommand>(ItemTable, idx)->command_pdata.sphere_grid_role == NoSphere || RemovedSpheres.Contains(item)) continue;
+            giveBackItem(item, 1);
+        }
+        logger.Info("Debug: one of each sphere added to the inventory");
     }
 }

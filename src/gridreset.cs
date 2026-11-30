@@ -33,10 +33,11 @@ public unsafe partial class MyModule
     private const nint ItemTable     = 0xD2A940;  // item.bin: PCommand
     private const nint NodeTypeTable = 0x16860E0; // panel.bin: SphereGridNodeType
     private const nint SphereTable   = 0x16860E4; // sphere.bin: Sphere
-    // Header of a kernel table (first block): first index, last index, entry size.
-    private const int ExcelFirstIdx  = 0x08;
-    private const int ExcelLastIdx   = 0x0A;
-    private const int ExcelEntrySize = 0x0C;
+    // Header of a kernel table (first block): first index, last index, entry size, offset of the first entry.
+    private const int ExcelFirstIdx   = 0x08;
+    private const int ExcelLastIdx    = 0x0A;
+    private const int ExcelEntrySize  = 0x0C;
+    private const int ExcelDataOffset = 0x10;
 
     private const int  ItemIdBase = 0x2000;
     private const byte NoSphere   = 0xFF;    // PCommandData.sphere_grid_role of an item that is not a sphere
@@ -46,7 +47,7 @@ public unsafe partial class MyModule
     // Kept with each save game through Fahrenheit's local state.
     private static readonly Dictionary<(byte chr, ushort node), ushort> specialActivations = new();
     private bool _sphereRecordsLoaded;
-    private const byte StateVersion = 1;
+    private const byte StateVersion = 2;   // 1: special activations, limited spheres; 2: + nodes filled by stat spheres
 
     // ---- game data ----------------------------------------------------------------------------------------------
 
@@ -90,7 +91,9 @@ public unsafe partial class MyModule
         byte                chr_bit    = (byte)(1 << chr_id);
         bool                was_active = (grid->nodes[node_idx].activated_by & chr_bit) != 0;
 
+        sphereInUse = item_id;   // for recordNodeChange (spheres.cs), reached from inside this call
         AbmapUseItem.chain_from(hook_AbmapUseItem).fnptr!(chr_id, node_idx, item_id);
+        sphereInUse = 0;
 
         byte active_now = grid->nodes[node_idx].activated_by;
         if (!was_active && (active_now & chr_bit) != 0 && gridDataLayoutOk()
@@ -190,11 +193,12 @@ public unsafe partial class MyModule
 
     // ---- saved with the game ------------------------------------------------------------------------------------
 
-    // The per-save records of the sphere rules: special activations (here) and limited spheres obtained (spheres.cs).
-    // A new game starts without any. Called when the game fills the grid of a new save.
+    // The per-save records of the sphere rules: special activations (here), limited spheres obtained and nodes
+    // filled by stat spheres (spheres.cs). A new game starts without any. Called when the game fills the grid of a new save.
     internal static void resetSphereRecords()
     {
         specialActivations.Clear();
+        statSphereNodes.Clear();
         foreach (ushort item in limitedSpheresObtained.Keys.ToArray()) limitedSpheresObtained[item] = 0;
     }
 
@@ -203,6 +207,8 @@ public unsafe partial class MyModule
     {
         if (!_sphereRecordsLoaded) resetSphereRecords();
         _sphereRecordsLoaded = false;
+
+        if (DebugGiveSpheres) debugGiveSpheres();
     }
 
     // Fahrenheit owns the stream: no flush, no close. It does not truncate an old file, so each list starts with its count.
@@ -227,6 +233,13 @@ public unsafe partial class MyModule
             writer.Write(obtained);
         }
 
+        writer.Write(statSphereNodes.Count);
+        foreach ((ushort node, ushort item) in statSphereNodes)
+        {
+            writer.Write(node);
+            writer.Write(item);
+        }
+
         writer.Flush();
         local_state_file.Write(buffer.GetBuffer(), 0, (int)buffer.Length);
     }
@@ -238,7 +251,9 @@ public unsafe partial class MyModule
         try
         {
             using BinaryReader reader = new(local_state_file, Encoding.UTF8, leaveOpen: true);
-            if (local_state_file.Length == 0 || reader.ReadByte() != StateVersion) return;
+            if (local_state_file.Length == 0) return;
+            byte version = reader.ReadByte();
+            if (version == 0 || version > StateVersion) return;
 
             for (int left = reader.ReadInt32(); left > 0; left--)
             {
@@ -252,6 +267,13 @@ public unsafe partial class MyModule
                 ushort item     = reader.ReadUInt16();
                 int    obtained = reader.ReadInt32();
                 if (limitedSpheresObtained.ContainsKey(item)) limitedSpheresObtained[item] = obtained; // a sphere no longer limited is dropped
+            }
+
+            if (version < 2) return; // version 1 ended here
+            for (int left = reader.ReadInt32(); left > 0; left--)
+            {
+                ushort node = reader.ReadUInt16();
+                statSphereNodes[node] = reader.ReadUInt16();
             }
         }
         catch (EndOfStreamException)
