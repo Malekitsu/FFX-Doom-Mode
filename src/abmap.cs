@@ -47,7 +47,7 @@ public static unsafe class SphereGridChange
 
     public static void change_sphere_grid(byte* save_sphere_grid)
     {
-        MyModule.ChangeSphereGrid.chain_from(MyModule.hook_ChangeSphereGrid).fnptr!(save_sphere_grid);
+        MyModule.ChangeSphereGrid.chain_from(change_sphere_grid).fnptr!(save_sphere_grid);
 
         // The game only fills the grid of a new save: nothing recorded for the previous game applies to it.
         MyModule.resetSphereRecords();

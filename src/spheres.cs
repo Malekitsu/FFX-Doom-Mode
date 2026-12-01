@@ -60,7 +60,8 @@ public unsafe partial class MyModule
     }
 
     // Every item the player receives or uses up goes through here: battle spoils, chests, events, shops.
-    public int h_MsSaveItemUse(uint item_id, int amount)
+    // Static, so that giveBackItem (static too) can name it to call the chain past it.
+    public static int h_MsSaveItemUse(uint item_id, int amount)
     {
         if (amount > 0)
         {
@@ -72,12 +73,12 @@ public unsafe partial class MyModule
             }
             item_id = item;
         }
-        return FhCall.MsSaveItemUse.chain_from(hook_MsSaveItemUse).fnptr!(item_id, amount);
+        return FhCall.MsSaveItemUse.chain_from(h_MsSaveItemUse).fnptr!(item_id, amount);
     }
 
     // Puts an item back in the inventory. A sphere given back is not a new one: it skips the rules above.
     private static void giveBackItem(ushort item, int amount)
-        => FhCall.MsSaveItemUse.chain_from(hook_MsSaveItemUse).fnptr!(item, amount);
+        => FhCall.MsSaveItemUse.chain_from(h_MsSaveItemUse).fnptr!(item, amount);
 
     // The spoils screen reads the monster's loot, so the loot itself shows what the player will really get.
     private static void filterMonsterLoot(Chr* mon)
@@ -146,7 +147,7 @@ public unsafe partial class MyModule
     // and then filled with a stat sphere is, and it stays open.
     public int h_AbmapCanUseSphere(int special_role, int node_idx, SphereGridNodeType* node_type, int chr_id)
     {
-        int usable = AbmapCanUseSphere.chain_from(hook_AbmapCanUseSphere).fnptr!(special_role, node_idx, node_type, chr_id);
+        int usable = AbmapCanUseSphere.chain_from(h_AbmapCanUseSphere).fnptr!(special_role, node_idx, node_type, chr_id);
         if (special_role == ClearSphereRole && usable != 0 && statSphereUsedOn(node_idx) == 0) return 0;
         return usable;
     }

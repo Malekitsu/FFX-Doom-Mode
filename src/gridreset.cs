@@ -92,7 +92,7 @@ public unsafe partial class MyModule
         bool                was_active = (grid->nodes[node_idx].activated_by & chr_bit) != 0;
 
         sphereInUse = item_id;   // for recordNodeChange (spheres.cs), reached from inside this call
-        AbmapUseItem.chain_from(hook_AbmapUseItem).fnptr!(chr_id, node_idx, item_id);
+        AbmapUseItem.chain_from(h_AbmapUseItem).fnptr!(chr_id, node_idx, item_id);
         sphereInUse = 0;
 
         byte active_now = grid->nodes[node_idx].activated_by;
@@ -115,7 +115,7 @@ public unsafe partial class MyModule
         // The game empties the node and switches it off for everyone; the stat sphere that filled it goes back (spheres.cs).
         ushort undone_sphere = special_role == ClearSphereRole ? statSphereUsedOn(node_idx) : (ushort)0;
 
-        int result = AbmapUseSphere.chain_from(hook_AbmapUseSphere).fnptr!(special_role, node_idx, chr_id);
+        int result = AbmapUseSphere.chain_from(h_AbmapUseSphere).fnptr!(special_role, node_idx, chr_id);
 
         if (undone_sphere != 0)
         {

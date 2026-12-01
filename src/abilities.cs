@@ -139,12 +139,12 @@ public unsafe partial class MyModule
 
     public int h_ElementalDamage(Chr* target, Command* command, int elements, int damage)
     {
-        int result = ElementalDamage.chain_from(hook_ElementalDamage).fnptr!(target, command, elements, damage);
+        int result = ElementalDamage.chain_from(h_ElementalDamage).fnptr!(target, command, elements, damage);
 
         long chr_id = target - Globals.Battle.player_characters;
         if (elements == 0 || chr_id < 0 || chr_id >= GridCharacters) return result;
 
-        int probe     = ElementalDamage.chain_from(hook_ElementalDamage).fnptr!(target, command, elements, ElementProbe);
+        int probe     = ElementalDamage.chain_from(h_ElementalDamage).fnptr!(target, command, elements, ElementProbe);
         int reduction = probe < 0                 ? EaterReduction
                       : probe == 0                ? ProofReduction
                       : probe == ElementProbe / 2 ? WardReduction
@@ -161,7 +161,7 @@ public unsafe partial class MyModule
         byte  game_value = *allowed;
         if (game_value == 0 && !partyHasAreaLevel(field_id)) *allowed = 1;
 
-        int result = FhCall.MsBattleEncountExe.chain_from(hook_MsBattleEncountExe).fnptr!(field_id, group_idx, walked_delta);
+        int result = FhCall.MsBattleEncountExe.chain_from(h_MsBattleEncountExe).fnptr!(field_id, group_idx, walked_delta);
         *allowed = game_value;
         return result;
     }
@@ -189,12 +189,12 @@ public unsafe partial class MyModule
     {
         Chr* chr = FhCall.MsGetChr.fnptr!(chr_id);
         if (command == null || chr == null || !chr->ram.auto_ability_effects.has_one_mp_cost)
-            return FhCall.MsGetCommandMP.chain_from(hook_MsGetCommandMP).fnptr!(chr_id, command);
+            return FhCall.MsGetCommandMP.chain_from(h_MsGetCommandMP).fnptr!(chr_id, command);
 
         bool has_half_mp_cost = chr->ram.auto_ability_effects.has_half_mp_cost;
         chr->ram.auto_ability_effects.has_one_mp_cost  = false;
         chr->ram.auto_ability_effects.has_half_mp_cost = false;
-        int full_cost = FhCall.MsGetCommandMP.chain_from(hook_MsGetCommandMP).fnptr!(chr_id, command);
+        int full_cost = FhCall.MsGetCommandMP.chain_from(h_MsGetCommandMP).fnptr!(chr_id, command);
         chr->ram.auto_ability_effects.has_one_mp_cost  = true;
         chr->ram.auto_ability_effects.has_half_mp_cost = has_half_mp_cost;
 
@@ -206,7 +206,7 @@ public unsafe partial class MyModule
     // the party has it on their gear: PlySave holds the effects of the equipped gear for the reserves too.
     public int h_SensorActive()
     {
-        int active = SensorActive.chain_from(hook_SensorActive).fnptr!();
+        int active = SensorActive.chain_from(h_SensorActive).fnptr!();
         if (active != 0) return active;
 
         for (int chr_id = 0; chr_id < GridCharacters; chr_id++)

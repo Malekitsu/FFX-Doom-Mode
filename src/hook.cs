@@ -69,69 +69,28 @@ public unsafe partial class MyModule
 
     internal static FhCallHandle<d_ElementalDamage> ElementalDamage => new(new FhCallLocation("FFX.exe", 0x38A360));
 
-    // One delegate per hook. The same instance installs the hook (hook) and later finds the hook's place
-    // in the chain to call the original function (chain_from). Fahrenheit keeps it alive once hooked.
-    internal static FhCall.d_MsApUp         hook_MsApUp               = null!;
-    internal static d_MsSetRamChr           hook_MsSetRamChr          = null!;
-    internal static d_ChangeSphereGrid      hook_ChangeSphereGrid     = null!;
-    internal static d_ChangeNode            hook_ChangeNode           = null!;
-    internal static FhCall.d_eiAbmParaGet   hook_CalcCharacterStats   = null!;
-    internal static FhCall.d_MsBattleExe    hook_BattleStart          = null!;
-    internal static FhCall.d_FUN_003917d0   hook_BattleEnd            = null!;
-    internal static FhCall.d_MsSetSaveParam hook_MsSetSaveParam       = null!;
-    internal static d_MsCalcDamageCommand   hook_MsCalcDamageCommand  = null!;
-    internal static d_SpendSphereLevels     hook_SpendSphereLevels    = null!;
-    internal static d_AbmapUseItem          hook_AbmapUseItem         = null!;
-    internal static d_AbmapUseSphere        hook_AbmapUseSphere       = null!;
-    internal static d_AbmapCanUseSphere     hook_AbmapCanUseSphere    = null!;
-    internal static FhCall.d_MsSaveItemUse  hook_MsSaveItemUse        = null!;
-    internal static FhCall.d_MsGetCommandMP hook_MsGetCommandMP       = null!;
-    internal static d_SensorActive          hook_SensorActive         = null!;
-    internal static d_ElementalDamage       hook_ElementalDamage      = null!;
-    internal static FhCall.d_MsBattleEncountExe hook_MsBattleEncountExe = null!;
-
-    private void createHookDelegates()
-    {
-        hook_MsApUp              = HMsApUp;
-        hook_MsSetRamChr         = doomMonsters;
-        hook_ChangeSphereGrid    = SphereGridChange.change_sphere_grid;
-        hook_ChangeNode          = changeGridNode;
-        hook_CalcCharacterStats  = calcCharStats;
-        hook_BattleStart         = battleStarted;
-        hook_BattleEnd           = battleEnded;
-        hook_MsSetSaveParam      = h_MsSetSaveParam;
-        hook_MsCalcDamageCommand = h_MsCalcDamageCommand;
-        hook_SpendSphereLevels   = h_SpendSphereLevels;
-        hook_AbmapUseItem        = h_AbmapUseItem;
-        hook_AbmapUseSphere      = h_AbmapUseSphere;
-        hook_AbmapCanUseSphere   = h_AbmapCanUseSphere;
-        hook_MsSaveItemUse       = h_MsSaveItemUse;
-        hook_MsGetCommandMP      = h_MsGetCommandMP;
-        hook_SensorActive        = h_SensorActive;
-        hook_ElementalDamage     = h_ElementalDamage;
-        hook_MsBattleEncountExe  = h_MsBattleEncountExe;
-    }
-
+    // Each handler calls the rest of its chain with chain_from(<the handler itself>). Fahrenheit finds a hook's
+    // place in the chain by the method and its object, not by one particular delegate, and keeps the hook alive.
     private bool applyHooks()
     {
-        return FhCall.MsApUp.hook(this, hook_MsApUp)
-            && MsSetRamChr.hook(this, hook_MsSetRamChr)
-            && ChangeSphereGrid.hook(this, hook_ChangeSphereGrid)
-            && ChangeNode.hook(this, hook_ChangeNode)
-            && FhCall.eiAbmParaGet.hook(this, hook_CalcCharacterStats)
-            //&& FhCall.MsBattleExe.hook(this, hook_BattleStart)
-            && FhCall.FUN_003917d0.hook(this, hook_BattleEnd)
-            && FhCall.MsSetSaveParam.hook(this, hook_MsSetSaveParam)
-            && MsCalcDamageCommand.hook(this, hook_MsCalcDamageCommand)
-            && SpendSphereLevels.hook(this, hook_SpendSphereLevels)
-            && AbmapUseItem.hook(this, hook_AbmapUseItem)
-            && AbmapUseSphere.hook(this, hook_AbmapUseSphere)
-            && AbmapCanUseSphere.hook(this, hook_AbmapCanUseSphere)
-            && FhCall.MsSaveItemUse.hook(this, hook_MsSaveItemUse)
-            && FhCall.MsGetCommandMP.hook(this, hook_MsGetCommandMP)
-            && SensorActive.hook(this, hook_SensorActive)
-            && ElementalDamage.hook(this, hook_ElementalDamage)
-            && FhCall.MsBattleEncountExe.hook(this, hook_MsBattleEncountExe)
+        return FhCall.MsApUp.hook(this, HMsApUp)
+            && MsSetRamChr.hook(this, doomMonsters)
+            && ChangeSphereGrid.hook(this, SphereGridChange.change_sphere_grid)
+            && ChangeNode.hook(this, changeGridNode)
+            && FhCall.eiAbmParaGet.hook(this, calcCharStats)
+            //&& FhCall.MsBattleExe.hook(this, battleStarted)
+            && FhCall.FUN_003917d0.hook(this, battleEnded)
+            && FhCall.MsSetSaveParam.hook(this, h_MsSetSaveParam)
+            && MsCalcDamageCommand.hook(this, h_MsCalcDamageCommand)
+            && SpendSphereLevels.hook(this, h_SpendSphereLevels)
+            && AbmapUseItem.hook(this, h_AbmapUseItem)
+            && AbmapUseSphere.hook(this, h_AbmapUseSphere)
+            && AbmapCanUseSphere.hook(this, h_AbmapCanUseSphere)
+            && FhCall.MsSaveItemUse.hook(this, h_MsSaveItemUse)
+            && FhCall.MsGetCommandMP.hook(this, h_MsGetCommandMP)
+            && SensorActive.hook(this, h_SensorActive)
+            && ElementalDamage.hook(this, h_ElementalDamage)
+            && FhCall.MsBattleEncountExe.hook(this, h_MsBattleEncountExe)
             ;
     }
 }

@@ -402,7 +402,7 @@ public unsafe partial class MyModule
         PlySave* ply   = &Globals.save_data->ply_saves[chr_id & 0xFF];
         int      spent = ply->slv_spent;
 
-        int result = SpendSphereLevels.chain_from(hook_SpendSphereLevels).fnptr!(chr_id, amount);
+        int result = SpendSphereLevels.chain_from(h_SpendSphereLevels).fnptr!(chr_id, amount);
         if (result == 0) ply->slv_spent = (byte)Math.Min(spent + amount, byte.MaxValue); // 0: the levels were spent
         return result;
     }
@@ -465,7 +465,7 @@ public unsafe partial class MyModule
     public void doomMonsters(nint param_1, uint chr_id)
     {
         // Invoke original function if available
-        MsSetRamChr.chain_from(hook_MsSetRamChr).fnptr!(param_1, chr_id);
+        MsSetRamChr.chain_from(doomMonsters).fnptr!(param_1, chr_id);
 
         // Exit if chr_id is invalid
         if (chr_id < 0x14) return;
@@ -1115,7 +1115,7 @@ public void changeGridNode(int param_1, int node_idx)
     //if (param_1 == 36) param_1 += 2;
     if (param_1 == 5) param_1 = 3;
     recordNodeChange(node_idx, param_1);
-    ChangeNode.chain_from(hook_ChangeNode).fnptr!(param_1, node_idx);
+    ChangeNode.chain_from(changeGridNode).fnptr!(param_1, node_idx);
 
     logger.Info("grid end");
 
@@ -1124,14 +1124,14 @@ public void changeGridNode(int param_1, int node_idx)
 public void calcCharStats()
 {
     logger.Info("before char stats");
-    FhCall.eiAbmParaGet.chain_from(hook_CalcCharacterStats).fnptr!();
+    FhCall.eiAbmParaGet.chain_from(calcCharStats).fnptr!();
     logger.Info("after char stats");
 }
 
 public void battleStarted(uint param_1, int field_idx, int groud_idc, int formation_idx)
 {
     logger.Info("before battle start");
-    FhCall.MsBattleExe.chain_from(hook_BattleStart).fnptr!(param_1, field_idx, groud_idc, formation_idx);
+    FhCall.MsBattleExe.chain_from(battleStarted).fnptr!(param_1, field_idx, groud_idc, formation_idx);
     logger.Info("after battle start");
 }
 
@@ -1140,7 +1140,7 @@ bool restorePartyFormation = false;
 
 public void battleEnded()
 {
-    FhCall.FUN_003917d0.chain_from(hook_BattleEnd).fnptr!();
+    FhCall.FUN_003917d0.chain_from(battleEnded).fnptr!();
     if (Globals.Battle.btl->battle_end_type >1 && Globals.Battle.btl->battle_state == 0x21)
     {
         /*
@@ -1188,7 +1188,7 @@ public void battleEnded()
         }
 
         changeAutoAbilities(); // the game reads the +x% of the equipped gear in here
-        FhCall.MsSetSaveParam.chain_from(hook_MsSetSaveParam).fnptr!(chr_id);
+        FhCall.MsSetSaveParam.chain_from(h_MsSetSaveParam).fnptr!(chr_id);
 
 
         if (chr_id > 7)
@@ -1400,7 +1400,7 @@ public void battleEnded()
 
     public uint h_MsCalcDamageCommand(Chr* param_1, Chr* target, PCommand* command, nint dmg_formula, int power, byte target_status__0x606, int targetted_stat, int should_vary, uint* param_9, uint* param_10, int dmg)
     {
-        uint result = MsCalcDamageCommand.chain_from(hook_MsCalcDamageCommand).fnptr!(param_1, target, command, dmg_formula, power, target_status__0x606, targetted_stat, should_vary, param_9, param_10, dmg);
+        uint result = MsCalcDamageCommand.chain_from(h_MsCalcDamageCommand).fnptr!(param_1, target, command, dmg_formula, power, target_status__0x606, targetted_stat, should_vary, param_9, param_10, dmg);
         if (dmg_formula == 13) return result;
         if (result != 0)
         {

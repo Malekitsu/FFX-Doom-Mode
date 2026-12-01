@@ -17,7 +17,6 @@ public unsafe partial class MyModule : FhModule
     public MyModule()
     {
         logger = _logger;
-        createHookDelegates();
     }
 
     // Hooks and event subscriptions are only allowed here.
