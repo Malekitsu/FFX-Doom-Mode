@@ -132,11 +132,11 @@ public unsafe partial class MyModule
     // so it holds for every language; called every frame because the game can load its tables again.
     private static void clearSphereReachesWholeGrid()
     {
-        byte* spheres = excelTable(SphereTable);
-        if (spheres == null || sizeof(Sphere) != *(ushort*)(spheres + ExcelEntrySize)) return;
+        ExcelHeader* header = excelHeader(SphereTable);
+        if (header == null || sizeof(Sphere) != header->element_size) return;
 
-        Sphere* sphere = (Sphere*)(spheres + *(uint*)(spheres + ExcelDataOffset));
-        for (int idx = *(ushort*)(spheres + ExcelFirstIdx); idx <= *(ushort*)(spheres + ExcelLastIdx); idx++, sphere++)
+        Sphere* sphere = (Sphere*)(excelTable(SphereTable) + header->data_start);
+        for (int i = 0; i < header->length; i++, sphere++)
         {
             if (sphere->special_role == ClearSphereRole) sphere->range = SphereRange.UNLIMITED;
         }
@@ -162,9 +162,8 @@ public unsafe partial class MyModule
     {
         if (!gridDataLayoutOk()) return;
 
-        byte* items = excelTable(ItemTable);
-        int   last  = *(ushort*)(items + ExcelLastIdx);
-        for (int idx = *(ushort*)(items + ExcelFirstIdx); idx <= last; idx++)
+        ExcelHeader* items = excelHeader(ItemTable);
+        for (int idx = items->index_first; idx <= items->index_last; idx++)
         {
             ushort item = (ushort)(ItemIdBase + idx);
             if (excelEntry<PCommand>(ItemTable, idx)->command_pdata.sphere_grid_role == NoSphere || RemovedSpheres.Contains(item)) continue;

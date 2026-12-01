@@ -33,11 +33,6 @@ public unsafe partial class MyModule
     private const nint ItemTable     = 0xD2A940;  // item.bin: PCommand
     private const nint NodeTypeTable = 0x16860E0; // panel.bin: SphereGridNodeType
     private const nint SphereTable   = 0x16860E4; // sphere.bin: Sphere
-    // Header of a kernel table (first block): first index, last index, entry size, offset of the first entry.
-    private const int ExcelFirstIdx   = 0x08;
-    private const int ExcelLastIdx    = 0x0A;
-    private const int ExcelEntrySize  = 0x0C;
-    private const int ExcelDataOffset = 0x10;
 
     private const int  ItemIdBase = 0x2000;
     private const byte NoSphere   = 0xFF;    // PCommandData.sphere_grid_role of an item that is not a sphere
@@ -53,14 +48,22 @@ public unsafe partial class MyModule
 
     private static byte* excelTable(nint table) => (byte*)FhUtil.get_at<nint>(table);
 
+    // The header of a table the game has loaded: Fahrenheit's ExcelHeader, right after the ExcelProlog. The game's
+    // tables have only one (ExcelProlog.header_count is always 1). Null while the game has not loaded the table.
+    private static ExcelHeader* excelHeader(nint table)
+    {
+        byte* container = excelTable(table);
+        return container == null ? null : (ExcelHeader*)(container + sizeof(ExcelProlog));
+    }
+
     private static T* excelEntry<T>(nint table, int idx) where T : unmanaged
         => (T*)FhCall.MsGetExcelData.fnptr!(idx, (nint)excelTable(table), null);
 
     // Fahrenheit's structs are trusted only if they are as big as the entries of the tables the game loaded.
     private static bool gridDataLayoutOk()
-        => sizeof(PCommand)           == *(ushort*)(excelTable(ItemTable)     + ExcelEntrySize)
-        && sizeof(Sphere)             == *(ushort*)(excelTable(SphereTable)   + ExcelEntrySize)
-        && sizeof(SphereGridNodeType) == *(ushort*)(excelTable(NodeTypeTable) + ExcelEntrySize);
+        => sizeof(PCommand)           == excelHeader(ItemTable)->element_size
+        && sizeof(Sphere)             == excelHeader(SphereTable)->element_size
+        && sizeof(SphereGridNodeType) == excelHeader(NodeTypeTable)->element_size;
 
     // The item that activates nodes of this type from an adjacent node (Power, Mana, Speed, Ability or Fortune Sphere); 0 if none.
     private static ushort standardSphereItem(NodeType node_type)
@@ -68,9 +71,8 @@ public unsafe partial class MyModule
         if (node_type == NodeType.NULL) return 0;
         SphereTargets effect = excelEntry<SphereGridNodeType>(NodeTypeTable, (int)node_type)->sphere_effect;
 
-        byte* items = excelTable(ItemTable);
-        int   last  = *(ushort*)(items + ExcelLastIdx);
-        for (int idx = *(ushort*)(items + ExcelFirstIdx); idx <= last; idx++)
+        ExcelHeader* items = excelHeader(ItemTable);
+        for (int idx = items->index_first; idx <= items->index_last; idx++)
         {
             byte sphere_idx = excelEntry<PCommand>(ItemTable, idx)->command_pdata.sphere_grid_role;
             if (sphere_idx == NoSphere) continue;

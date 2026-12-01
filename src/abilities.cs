@@ -81,8 +81,8 @@ public unsafe partial class MyModule
     // stats (h_MsSetSaveParam), which is where it adds up the +x% of the equipped gear.
     private static void changeAutoAbilities()
     {
-        byte* abilities = excelTable(AbilityTable);
-        if (abilities == null || sizeof(AutoAbility) != *(ushort*)(abilities + ExcelEntrySize)) return;
+        ExcelHeader* header = excelHeader(AbilityTable);
+        if (header == null || sizeof(AutoAbility) != header->element_size) return;
 
         foreach ((ushort removed, ushort fallback) in AbilityFallbacks) *autoAbility(removed) = *autoAbility(fallback);
         foreach ((ushort ability, byte percent) in AbilityPercents)     autoAbility(ability)->stat_inc_amount = percent;
