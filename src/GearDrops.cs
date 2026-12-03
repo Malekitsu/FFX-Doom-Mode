@@ -10,69 +10,72 @@ using FhCall = Fahrenheit.FFX.FhCall;
 namespace ffx_doom;
 
 // The gear monsters drop, by tier. A monster drops a tier drawn from its zone's weights (ZoneGearTiers), or the
-// GearTier of its loot group in MonsterStats.cs. The tier decides how many slots and abilities a piece has (GearTierShapes) and how
-// likely each ability is (WeaponAbilities, ArmorAbilities): the abilities no longer come from the monster's own lists
+// GearTier of its loot group in MonsterStats.cs. The tier decides how many slots (up to 5: the 5th is in
+// GearFifthSlot.cs) and abilities a piece has (GearTierShapes) and how likely each ability is (WeaponAbilities,
+// ArmorAbilities): the abilities no longer come from the monster's own lists
 // (ChrLoot.equipment_loot), and no ability is always there any more.
 // The rest stays the game's (FFX.exe 0x398C10): whether gear drops at all (ChrLoot.drop_chance_equipment), who gets
 // it (1 chance per party member, 3 more for the one who landed the killing blow), weapon or armor (50/50), its power.
 public unsafe partial class MyModule
 {
-    // Tiers 0..5: 0 the start of the game, 1..4 the zones that follow, 5 special loot of strong bosses (no zone has
-    // it: a monster gets it with GearTier = 5 in MonsterStats.cs).
-    private const int GearTiers = 6;
+    // Tiers 0..6: 0 the start of the game, 1..4 the zones that follow, 5 and 6 special loot of strong bosses (no zone
+    // has them: a monster gets one with GearTier = 5 or 6 in MonsterStats.cs).
+    private const int GearTiers = 7;
 
-    // The weights of each tier in each zone: every gear drop draws its tier from its zone's row. Drafted on 2026-12-03
-    // with the whole weight on one tier, from the zone levels in areaApValues (below 10: tier 0, below 30: tier 1,
-    // below 60: tier 2, below 100: tier 3, then tier 4); BattleSim, the Monster Arena, is 4.
+    // The weights of each tier in each zone: every gear drop draws its tier from its zone's row. In story order.
+    // A zone is the first 4 letters of the battle's name (getArea), not of the map's: the Calm Lands plain sets its
+    // random battles to tori01..03 (nagi0000.ebp, ATEL 0x20F), so they count as TestToriyama.
     // A zone not listed here: tier 0.
     private static readonly Dictionary<Areas, int[]> ZoneGearTiers = new()
     {
-        //                   tier:   0    1    2    3    4    5
-        [Areas.DreamZanarkand]  = [100,   0,   0,   0,   0,   0],
-        [Areas.BaajTemple]      = [100,   0,   0,   0,   0,   0],
-        [Areas.CidShip]         = [100,   0,   0,   0,   0,   0],
-        [Areas.Besaid]          = [100,   0,   0,   0,   0,   0],
-        [Areas.ShipLiki]        = [  0, 100,   0,   0,   0,   0],
-        [Areas.Kilika]          = [  0, 100,   0,   0,   0,   0],
-        [Areas.Luca]            = [  0, 100,   0,   0,   0,   0],
-        [Areas.MiihenHighroad]  = [  0, 100,   0,   0,   0,   0],
-        [Areas.MushroomRock]    = [  0,   0, 100,   0,   0,   0],
-        [Areas.Moonflow]        = [  0,   0, 100,   0,   0,   0],
-        [Areas.ThunderPlains]   = [  0,   0, 100,   0,   0,   0],
-        [Areas.MacalaniaForest] = [  0,   0, 100,   0,   0,   0],
-        [Areas.MacalaniaLake]   = [  0,   0,   0, 100,   0,   0],
-        [Areas.MacalaniaTemple] = [  0,   0,   0, 100,   0,   0],
-        [Areas.Bikanel]         = [  0,   0,   0, 100,   0,   0],
-        [Areas.AlBhedHome]      = [  0,   0,   0, 100,   0,   0],
-        [Areas.Airship]         = [  0,   0,   0, 100,   0,   0],
-        [Areas.Bevelle]         = [  0,   0,   0, 100,   0,   0],
-        [Areas.BevelleTemple]   = [  0,   0,   0, 100,   0,   0],
-        [Areas.CalmLands]       = [  0,   0,   0, 100,   0,   0],
-        [Areas.TestToriyama]    = [  0,   0,   0, 100,   0,   0],
-        [Areas.RemiemTemple]    = [  0,   0,   0,   0, 100,   0],
-        [Areas.MtGagazet]       = [  0,   0,   0,   0, 100,   0],
-        [Areas.ZanarkandRuins]  = [  0,   0,   0,   0, 100,   0],
-        [Areas.ZanarkandDome]   = [  0,   0,   0,   0, 100,   0],
-        [Areas.SinBattle]       = [  0,   0,   0,   0, 100,   0],
-        [Areas.InsideSin]       = [  0,   0,   0,   0, 100,   0],
-        [Areas.OmegaRuins]      = [  0,   0,   0,   0, 100,   0],
-        [Areas.BattleSim]       = [  0,   0,   0,   0, 100,   0],
+        //                   tier:   0    1    2    3    4    5    6
+        [Areas.DreamZanarkand]  = [100,   0,   0,   0,   0,   0,   0],
+        [Areas.BaajTemple]      = [100,   0,   0,   0,   0,   0,   0],
+        [Areas.CidShip]         = [100,   0,   0,   0,   0,   0,   0],
+        [Areas.Besaid]          = [100,   0,   0,   0,   0,   0,   0],
+        [Areas.ShipLiki]        = [100,   0,   0,   0,   0,   0,   0],
+        [Areas.Kilika]          = [50,   50,   0,   0,   0,   0,   0],
+        [Areas.Luca]            = [ 0,  100,   0,   0,   0,   0,   0],
+        [Areas.MiihenHighroad]  = [ 0,  100,   0,   0,   0,   0,   0],
+        [Areas.MushroomRock]    = [ 0,  75,   25,   0,   0,   0,   0],
+        [Areas.Moonflow]        = [  0, 50,   50,   0,   0,   0,   0],
+        [Areas.ThunderPlains]   = [  0,  25,  75,   0,   0,   0,   0],
+        [Areas.MacalaniaForest] = [  0,  50,  50,   0,   0,   0,   0],
+        [Areas.MacalaniaLake]   = [  0,  50,  50,   0,   0,   0,   0],
+        [Areas.MacalaniaTemple] = [  0,  50, 50,   0,   0,   0,   0],
+        [Areas.Bikanel]         = [  0,   0,  100,  0,   0,   0,   0],
+        [Areas.AlBhedHome]      = [  0,   0,  75,  25,   0,   0,   0], // Home, after Bikanel (battles azit03)
+        [Areas.Airship]         = [  0,   0,  75,  25,   0,   0,   0],
+        [Areas.Bevelle]         = [  0,   0,   50, 50,   0,   0,   0],
+        [Areas.BevelleTemple]   = [  0,   0,   50,  50,  25,   0,   0],
+        [Areas.TestToriyama]    = [  0,   0,   25, 75,   50,   0,   0], // the Calm Lands plain (see above)
+        [Areas.CalmLands]       = [  0,   0,   25,  75,  50,   0,   0], // the Cavern of the Stolen Fayth, the other maps
+        [Areas.RemiemTemple]    = [  0,   0,   0,   100, 0,   0,   0], // no gear: only Belgemine and the Magus Sisters
+        [Areas.MtGagazet]       = [  0,   0,   0,  100,  0,   0,   0],
+        [Areas.ZanarkandRuins]  = [  0,   0,   0,   75, 25,   0,   0],
+        [Areas.ZanarkandDome]   = [  0,   0,   0,   75,  25,  25,   0],
+        [Areas.SinBattle]       = [  0,   0,   0,   0,   100, 0,   0], // Sin and its fins, from the airship
+        [Areas.InsideSin]       = [  0,   0,   0,   50,  50,  0,   0],
+        [Areas.OmegaRuins]      = [  0,   0,   0,   0,   100, 0,   0],
+        [Areas.BattleSim]       = [  0,   0,   0,   0,   100, 0,   0], // the Monster Arena
     };
 
-    // Per tier: the weights of 1, 2, 3 and 4 slots, then the weights of 0, 1, 2, 3 and 4 abilities. Both numbers come
-    // from the same roll: a high roll gives many slots and many abilities, so each weight is the real chance of its
-    // number. If a roll would give more abilities than slots, the piece gets one per slot (checkGearTables says so).
+    // Per tier: the weights of 1, 2, 3, 4 and 5 slots, then the weights of 0, 1, 2, 3, 4 and 5 abilities. Both numbers
+    // come from the same roll: a high roll gives many slots and many abilities, so each weight is the real chance of
+    // its number. If a roll would give more abilities than slots, the piece gets one per slot (checkGearTables says so).
     // Tiers 0..4 drafted on 2026-12-03 so that the pieces have as many slots and abilities as the game's drops in the
-    // same zones; tier 5 is a draft of its own: 3 or 4 slots, 2 to 4 abilities.
+    // same zones; tier 5 is a draft of its own: 3 or 4 slots, 2 to 4 abilities. Tier 6, drafted on 2026-12-03,
+    // is the one with the 5th slot: 4 or 5 slots, 3 to 5 abilities.
     private static readonly (int[] slots, int[] abilities)[] GearTierShapes =
     [
-        //   slots: 1   2   3   4     abilities: 0   1   2   3   4
-        (slots: [100, 0,  0,  0], abilities: [ 0, 100, 0,  0,  0]), // tier 0
-        (slots: [60, 40,  0,  0], abilities: [ 0, 80, 20,  0,  0]), // tier 1
-        (slots: [40, 40, 20,  0], abilities: [ 0, 50, 40,  10,  0]), // tier 2
-        (slots: [25, 30, 30,  15], abilities: [ 0, 25, 50,  20,  5]), // tier 3
-        (slots: [ 0, 30, 40, 30], abilities: [ 10, 10, 30,  35,  15]), // tier 4
-        (slots: [ 0,  0, 0, 100], abilities: [ 0,  0, 0, 50, 50]), // tier 5
+        //   slots: 1   2   3   4   5     abilities: 0   1   2   3   4   5
+        (slots: [100, 0,  0,  0,  0], abilities: [ 0, 100, 0,  0,  0,  0]), // tier 0
+        (slots: [60, 40,  0,  0,  0], abilities: [ 0, 80, 20,  0,  0,  0]), // tier 1
+        (slots: [40, 40, 20,  0,  0], abilities: [ 0, 50, 40,  10,  0,  0]), // tier 2
+        (slots: [25, 30, 30,  15,  0], abilities: [ 0, 25, 50,  20,  5,  0]), // tier 3
+        (slots: [ 0, 30, 40, 30,  0], abilities: [ 10, 10, 30,  35,  15,  0]), // tier 4
+        (slots: [ 0,  0, 20, 70,  10], abilities: [ 0,  0, 0, 50, 50,  5]), // tier 5
+        (slots: [ 0,  0, 0,  50, 50], abilities: [ 0,  0, 0, 25, 50, 25]), // tier 6
     ];
     private const int GearMaxSlots = 4;
 
@@ -84,127 +87,127 @@ public unsafe partial class MyModule
     // Tiers 0..4 drafted on 2026-12-03 from the game: in each tier, how often (per thousand abilities dropped) the
     // ability is on the gear the monsters of that tier's zones drop, the Monster Arena left out. Only Magic +3% is in
     // the lists of some characters alone. Break Damage Limit, Break HP Limit and Break MP Limit are left out: everyone
-    // has them. Tier 5 is a draft of its own: the strongest abilities of each kind.
+    // has them. Tier 5 is a draft of its own: the strongest abilities of each kind. Tier 6: a copy of tier 5.
     private static readonly GearAbility[] WeaponAbilities =
     [
-        //                                    tier: 0    1    2    3    4    5
-        new(AutoAbilityIds.SENSOR,                 [132,  11,  14,  32,   0,   0]),
-        new(AutoAbilityIds.FIRST_STRIKE,           [ 14,   0,   0,   0,   0,  15]),
-        new(AutoAbilityIds.INITIATIVE,             [  0,   0,   7,   7,   0,  15]),
-        new(AutoAbilityIds.COUNTERATTACK,          [  0,   0,   8,  15,  10,  15]),
-        new(AutoAbilityIds.MAGIC_COUNTER,          [  0,   0,   8,   8,  10,  15]),
-        new(AutoAbilityIds.MAGIC_BOOSTER,          [  0,   0,   8,   0,   0,  10]),
-        new(AutoAbilityIds.ALCHEMY,                [  0,   0,   8,   4,   0,   0]),
-        new(AutoAbilityIds.PIERCING,               [221, 258, 215, 215, 241,  15]),
-        new(AutoAbilityIds.HALF_MP_COST,           [  0,   0,   0,   0,  16,  10]),
-        new(AutoAbilityIds.ONE_MP_COST,            [  0,   0,   8,   0,   6,  15]),
-        new(AutoAbilityIds.DOUBLE_OVERDRIVE,       [  0,   0,  13,   0,  28,  25]),
-        new(AutoAbilityIds.SOS_OVERDRIVE,          [  0,   0,   2,   2,  12,   0]),
-        new(AutoAbilityIds.OVERDRIVE_TO_AP,        [  0,   0,   0,   2,   0,   0]),
-        new(AutoAbilityIds.DOUBLE_AP,              [  0,   0,   0,   0,   6,  10]),
-        new(AutoAbilityIds.TRIPLE_AP,              [  0,   0,   0,   0,   5,  20]),
-        new(AutoAbilityIds.GILLIONAIRE,            [  0,   0,   8,   0,   0,  10]),
-        new(AutoAbilityIds.NO_ENCOUNTERS,          [ 57,   0,   0,   0,   0,   0]),
-        new(AutoAbilityIds.FIRESTRIKE,             [ 30, 116,  85,  90,  53,  15]),
-        new(AutoAbilityIds.ICESTRIKE,              [ 79, 110,  79,  67,  24,  15]),
-        new(AutoAbilityIds.LIGHTNINGSTRIKE,        [110, 241, 266, 130,  68,  15]),
-        new(AutoAbilityIds.WATERSTRIKE,            [162,  67,  67,  62,  24,  15]),
-        new(AutoAbilityIds.DEATHSTRIKE,            [  0,   0,   0,   0,  11,  10]),
-        new(AutoAbilityIds.DEATHTOUCH,             [  0,   0,   0,  11,   6,   0]),
-        new(AutoAbilityIds.ZOMBIESTRIKE,           [  0,   0,   0,   0,  22,   5]),
-        new(AutoAbilityIds.ZOMBIETOUCH,            [  0,   0,   0,   0,  19,   0]),
-        new(AutoAbilityIds.STONESTRIKE,            [  0,   0,   0,   0,  14,  10]),
-        new(AutoAbilityIds.STONETOUCH,             [  0,   0,  10,  26,  19,   0]),
-        new(AutoAbilityIds.POISONSTRIKE,           [  0,   0,   0,   0,  11,   5]),
-        new(AutoAbilityIds.POISONTOUCH,            [  0,  52,  18,   9,  35,   0]),
-        new(AutoAbilityIds.SLEEPSTRIKE,            [  0,   0,  13,   0,   3,  10]),
-        new(AutoAbilityIds.SLEEPTOUCH,             [  0,   0,  14,  22,  27,   0]),
-        new(AutoAbilityIds.SILENCESTRIKE,          [  0,   0,   0,   8,   4,  10]),
-        new(AutoAbilityIds.SILENCETOUCH,           [  0,  16,   6,  32,  28,   0]),
-        new(AutoAbilityIds.DARKSTRIKE,             [  0,   0,   0,   0,  17,  10]),
-        new(AutoAbilityIds.DARKTOUCH,              [ 29,  39,   4,  20,  11,   0]),
-        new(AutoAbilityIds.SLOWSTRIKE,             [  0,   0,   0,   0,  20,  10]),
-        new(AutoAbilityIds.SLOWTOUCH,              [  0,   0,   0,   6,   7,   0]),
-        new(AutoAbilityIds.STRENGTH_3,             [ 48,  23,  31,  31,   3,   0]),
-        new(AutoAbilityIds.STRENGTH_5,             [ 25,  26,  29,  84,  87,   0]),
-        new(AutoAbilityIds.STRENGTH_10,            [  0,  11,   2,   2,  37,  20]),
-        new(AutoAbilityIds.STRENGTH_20,            [  0,   0,   0,   0,   0,  40]),
-        new(AutoAbilityIds.MAGIC_3,                [ 27,  13,  15,  11,   0,   0], Only: [PlySaveId.PC_YUNA, PlySaveId.PC_LULU]),
-        new(AutoAbilityIds.MAGIC_5,                [ 37,  10,  22,  49,  39,   0]),
-        new(AutoAbilityIds.MAGIC_10,               [  0,   6,   7,  33,  54,  20]),
-        new(AutoAbilityIds.MAGIC_20,               [  0,   0,   0,   0,  11,  40]),
+        //                                    tier: 0    1    2    3    4    5    6
+        new(AutoAbilityIds.SENSOR,                 [132,  11,  14,  32,   0,   0,   0]),
+        new(AutoAbilityIds.FIRST_STRIKE,           [ 14,   0,   0,   0,   0,  15,  15]),
+        new(AutoAbilityIds.INITIATIVE,             [  0,   0,   7,   7,   0,  15,  15]),
+        new(AutoAbilityIds.COUNTERATTACK,          [  0,   0,   8,  15,  10,  15,  15]),
+        new(AutoAbilityIds.MAGIC_COUNTER,          [  0,   0,   8,   8,  10,  15,  15]),
+        new(AutoAbilityIds.MAGIC_BOOSTER,          [  0,   0,   8,   0,   0,  10,  10]),
+        new(AutoAbilityIds.ALCHEMY,                [  0,   0,   8,   4,   0,   0,   0]),
+        new(AutoAbilityIds.PIERCING,               [221, 258, 215, 215, 241,  15,  15]),
+        new(AutoAbilityIds.HALF_MP_COST,           [  0,   0,   0,   0,  16,  10,  10]),
+        new(AutoAbilityIds.ONE_MP_COST,            [  0,   0,   8,   0,   6,  15,  15]),
+        new(AutoAbilityIds.DOUBLE_OVERDRIVE,       [  0,   0,  13,   0,  28,  25,  25]),
+        new(AutoAbilityIds.SOS_OVERDRIVE,          [  0,   0,   2,   2,  12,   0,   0]),
+        new(AutoAbilityIds.OVERDRIVE_TO_AP,        [  0,   0,   0,   2,   0,   0,   0]),
+        new(AutoAbilityIds.DOUBLE_AP,              [  0,   0,   0,   0,   6,  10,  10]),
+        new(AutoAbilityIds.TRIPLE_AP,              [  0,   0,   0,   0,   5,  20,  20]),
+        new(AutoAbilityIds.GILLIONAIRE,            [  0,   0,   8,   0,   0,  10,  10]),
+        new(AutoAbilityIds.NO_ENCOUNTERS,          [ 57,   0,   0,   0,   0,   0,   0]),
+        new(AutoAbilityIds.FIRESTRIKE,             [ 30, 116,  85,  90,  53,  15,  15]),
+        new(AutoAbilityIds.ICESTRIKE,              [ 79, 110,  79,  67,  24,  15,  15]),
+        new(AutoAbilityIds.LIGHTNINGSTRIKE,        [110, 241, 266, 130,  68,  15,  15]),
+        new(AutoAbilityIds.WATERSTRIKE,            [162,  67,  67,  62,  24,  15,  15]),
+        new(AutoAbilityIds.DEATHSTRIKE,            [  0,   0,   0,   0,  11,  10,  10]),
+        new(AutoAbilityIds.DEATHTOUCH,             [  0,   0,   0,  11,   6,   0,   0]),
+        new(AutoAbilityIds.ZOMBIESTRIKE,           [  0,   0,   0,   0,  22,   5,   5]),
+        new(AutoAbilityIds.ZOMBIETOUCH,            [  0,   0,   0,   0,  19,   0,   0]),
+        new(AutoAbilityIds.STONESTRIKE,            [  0,   0,   0,   0,  14,  10,  10]),
+        new(AutoAbilityIds.STONETOUCH,             [  0,   0,  10,  26,  19,   0,   0]),
+        new(AutoAbilityIds.POISONSTRIKE,           [  0,   0,   0,   0,  11,   5,   5]),
+        new(AutoAbilityIds.POISONTOUCH,            [  0,  52,  18,   9,  35,   0,   0]),
+        new(AutoAbilityIds.SLEEPSTRIKE,            [  0,   0,  13,   0,   3,  10,  10]),
+        new(AutoAbilityIds.SLEEPTOUCH,             [  0,   0,  14,  22,  27,   0,   0]),
+        new(AutoAbilityIds.SILENCESTRIKE,          [  0,   0,   0,   8,   4,  10,  10]),
+        new(AutoAbilityIds.SILENCETOUCH,           [  0,  16,   6,  32,  28,   0,   0]),
+        new(AutoAbilityIds.DARKSTRIKE,             [  0,   0,   0,   0,  17,  10,  10]),
+        new(AutoAbilityIds.DARKTOUCH,              [ 29,  39,   4,  20,  11,   0,   0]),
+        new(AutoAbilityIds.SLOWSTRIKE,             [  0,   0,   0,   0,  20,  10,  10]),
+        new(AutoAbilityIds.SLOWTOUCH,              [  0,   0,   0,   6,   7,   0,   0]),
+        new(AutoAbilityIds.STRENGTH_3,             [ 48,  23,  31,  31,   3,   0,   0]),
+        new(AutoAbilityIds.STRENGTH_5,             [ 25,  26,  29,  84,  87,   0,   0]),
+        new(AutoAbilityIds.STRENGTH_10,            [  0,  11,   2,   2,  37,  20,  20]),
+        new(AutoAbilityIds.STRENGTH_20,            [  0,   0,   0,   0,   0,  40,  40]),
+        new(AutoAbilityIds.MAGIC_3,                [ 27,  13,  15,  11,   0,   0,   0], Only: [PlySaveId.PC_YUNA, PlySaveId.PC_LULU]),
+        new(AutoAbilityIds.MAGIC_5,                [ 37,  10,  22,  49,  39,   0,   0]),
+        new(AutoAbilityIds.MAGIC_10,               [  0,   6,   7,  33,  54,  20,  20]),
+        new(AutoAbilityIds.MAGIC_20,               [  0,   0,   0,   0,  11,  40,  40]),
     ];
 
     private static readonly GearAbility[] ArmorAbilities =
     [
-        //                                    tier: 0    1    2    3    4    5
-        new(AutoAbilityIds.AUTO_POTION,            [  0,   0,   0,   2,   4,   0]),
-        new(AutoAbilityIds.HP_STROLL,              [  0,   0,   6,   3,   0,   0]),
-        new(AutoAbilityIds.MP_STROLL,              [  0,   0,   5,   3,   0,   0]),
-        new(AutoAbilityIds.NO_ENCOUNTERS,          [  0,   0,   0,   9,  25,   0]),
-        new(AutoAbilityIds.FIRE_WARD,              [ 10,  58,  41,  49,  14,   0]),
-        new(AutoAbilityIds.FIREPROOF,              [  0,   0,   2,   5,  18,   0]),
-        new(AutoAbilityIds.FIRE_EATER,             [  0,   0,   0,   7,   4,  10]),
-        new(AutoAbilityIds.ICE_WARD,               [ 17,  36,  46,  26,   4,   0]),
-        new(AutoAbilityIds.ICEPROOF,               [  0,   3,  10,   5,   7,   0]),
-        new(AutoAbilityIds.ICE_EATER,              [  0,   0,   0,   6,   0,  10]),
-        new(AutoAbilityIds.LIGHTNING_WARD,         [ 17,  81,  93,  17,  12,   0]),
-        new(AutoAbilityIds.LIGHTNINGPROOF,         [  0,   8,   8,   5,  14,   0]),
-        new(AutoAbilityIds.LIGHTNING_EATER,        [  0,   0,  12,   0,   0,  10]),
-        new(AutoAbilityIds.WATER_WARD,             [192,  17,  32,  33,   4,   0]),
-        new(AutoAbilityIds.WATERPROOF,             [ 18,   0,   2,   0,   4,   0]),
-        new(AutoAbilityIds.WATER_EATER,            [  0,   0,   0,   0,   0,  10]),
-        new(AutoAbilityIds.DEATHPROOF,             [  0,   0,   0,   0,  19,  15]),
-        new(AutoAbilityIds.DEATH_WARD,             [  0,   0,   0,  34,   6,   0]),
-        new(AutoAbilityIds.ZOMBIEPROOF,            [  0,   0,   0,   0,  27,  10]),
-        new(AutoAbilityIds.ZOMBIE_WARD,            [  0,   0,   0,   2,  27,   0]),
-        new(AutoAbilityIds.STONEPROOF,             [  0,   0,   0,   0,  17,  15]),
-        new(AutoAbilityIds.STONE_WARD,             [  0,   9,  22,  44,  31,   0]),
-        new(AutoAbilityIds.POISONPROOF,            [  0,   0,   0,   0,  14,  10]),
-        new(AutoAbilityIds.POISON_WARD,            [  0, 114,  57,  31,  21,   0]),
-        new(AutoAbilityIds.SLEEPPROOF,             [  0,   0,  19,   0,   6,  10]),
-        new(AutoAbilityIds.SLEEP_WARD,             [ 55,  29,  46,  50,  31,   0]),
-        new(AutoAbilityIds.SILENCEPROOF,           [  0,   0,   0,  10,  13,  10]),
-        new(AutoAbilityIds.SILENCE_WARD,           [ 39,  22,  24,  36,  20,   0]),
-        new(AutoAbilityIds.DARKPROOF,              [  0,   0,   0,   0,   0,  10]),
-        new(AutoAbilityIds.DARK_WARD,              [221, 103,  42,  36,  13,   0]),
-        new(AutoAbilityIds.SLOWPROOF,              [  0,   0,   0,   0,  18,  10]),
-        new(AutoAbilityIds.SLOW_WARD,              [  0, 149, 106,  35,  22,   0]),
-        new(AutoAbilityIds.CONFUSEPROOF,           [  0,   0,   0,   0,   6,  15]),
-        new(AutoAbilityIds.CONFUSE_WARD,           [  0,  41,  37,  56,  58,   0]),
-        new(AutoAbilityIds.BERSERKPROOF,           [  0,   0,   0,   0,   8,  10]),
-        new(AutoAbilityIds.BERSERK_WARD,           [  0,  79,  61,  51,  19,   0]),
-        new(AutoAbilityIds.CURSEPROOF,             [  0,   0,   0,   7,   4,  10]),
-        new(AutoAbilityIds.AUTO_SHELL,             [  0,   0,  14,   0,   0,  25]),
-        new(AutoAbilityIds.AUTO_PROTECT,           [  0,   0,   0,   0,   9,  25]),
-        new(AutoAbilityIds.AUTO_HASTE,             [  0,   0,  13,   0,   0,  20]),
-        new(AutoAbilityIds.AUTO_REGEN,             [ 43,   0,   0,   0,   0,  25]),
-        new(AutoAbilityIds.AUTO_REFLECT,           [ 65,   0,   0,   0,   0,  10]),
-        new(AutoAbilityIds.SOS_SHELL,              [  0,   0,   0,  13,  51,   0]),
-        new(AutoAbilityIds.SOS_PROTECT,            [  0,   0,   0,  18,  48,   0]),
-        new(AutoAbilityIds.SOS_HASTE,              [  0,   0,   0,   5,  21,   0]),
-        new(AutoAbilityIds.SOS_REGEN,              [  0,   0,   9,   0,  35,   0]),
-        new(AutoAbilityIds.SOS_REFLECT,            [  0,   0,   0,   3,  16,   0]),
-        new(AutoAbilityIds.SOS_NULTIDE,            [  0,  14,   5,  13,   9,   0]),
-        new(AutoAbilityIds.SOS_NULFROST,           [  0,  16,   6,  18,   4,   0]),
-        new(AutoAbilityIds.SOS_NULSHOCK,           [  0,   7,   2,  16,   6,   0]),
-        new(AutoAbilityIds.SOS_NULBLAZE,           [  0,  14,   6,  17,   4,   0]),
-        new(AutoAbilityIds.DEFENSE_3,              [ 69,  62,  35,   0,   0,   0]),
-        new(AutoAbilityIds.DEFENSE_5,              [ 66,   0,  25,  23,   5,   0]),
-        new(AutoAbilityIds.DEFENSE_10,             [  0,   0,   0,  11,  24,  15]),
-        new(AutoAbilityIds.DEFENSE_20,             [  0,   0,   0,   0,   2,  40]),
-        new(AutoAbilityIds.MAGIC_DEF_3,            [ 73,  14,  31,  26,   0,   0]),
-        new(AutoAbilityIds.MAGIC_DEF_5,            [  0,   0,  10,  25,   4,   0]),
-        new(AutoAbilityIds.MAGIC_DEF_10,           [  0,   0,  20,  44,   8,  15]),
-        new(AutoAbilityIds.MAGIC_DEF_20,           [  0,   0,   0,   0,   8,  40]),
-        new(AutoAbilityIds.HP_5,                   [  0,  93,  45,  51,   3,   0]),
-        new(AutoAbilityIds.HP_10,                  [  0,   0,   3,  72,  84,   0]),
-        new(AutoAbilityIds.HP_20,                  [  0,   0,   0,   0,  16,  25]),
-        new(AutoAbilityIds.HP_30,                  [  0,   0,   0,   0,   0,  25]),
-        new(AutoAbilityIds.MP_5,                   [  0,  31,  36,  31,   0,   0]),
-        new(AutoAbilityIds.MP_10,                  [ 63,   0,   3,  18,  66,   0]),
-        new(AutoAbilityIds.MP_20,                  [  0,   0,   0,   0,  35,  15]),
-        new(AutoAbilityIds.MP_30,                  [  0,   0,   0,   0,   0,  15]),
+        //                                    tier: 0    1    2    3    4    5    6
+        new(AutoAbilityIds.AUTO_POTION,            [  0,   0,   0,   2,   4,   0,   0]),
+        new(AutoAbilityIds.HP_STROLL,              [  0,   0,   6,   3,   0,   0,   0]),
+        new(AutoAbilityIds.MP_STROLL,              [  0,   0,   5,   3,   0,   0,   0]),
+        new(AutoAbilityIds.NO_ENCOUNTERS,          [  0,   0,   0,   9,  25,   0,   0]),
+        new(AutoAbilityIds.FIRE_WARD,              [ 10,  58,  41,  49,  14,   0,   0]),
+        new(AutoAbilityIds.FIREPROOF,              [  0,   0,   2,   5,  18,   0,   0]),
+        new(AutoAbilityIds.FIRE_EATER,             [  0,   0,   0,   7,   4,  10,  10]),
+        new(AutoAbilityIds.ICE_WARD,               [ 17,  36,  46,  26,   4,   0,   0]),
+        new(AutoAbilityIds.ICEPROOF,               [  0,   3,  10,   5,   7,   0,   0]),
+        new(AutoAbilityIds.ICE_EATER,              [  0,   0,   0,   6,   0,  10,  10]),
+        new(AutoAbilityIds.LIGHTNING_WARD,         [ 17,  81,  93,  17,  12,   0,   0]),
+        new(AutoAbilityIds.LIGHTNINGPROOF,         [  0,   8,   8,   5,  14,   0,   0]),
+        new(AutoAbilityIds.LIGHTNING_EATER,        [  0,   0,  12,   0,   0,  10,  10]),
+        new(AutoAbilityIds.WATER_WARD,             [192,  17,  32,  33,   4,   0,   0]),
+        new(AutoAbilityIds.WATERPROOF,             [ 18,   0,   2,   0,   4,   0,   0]),
+        new(AutoAbilityIds.WATER_EATER,            [  0,   0,   0,   0,   0,  10,  10]),
+        new(AutoAbilityIds.DEATHPROOF,             [  0,   0,   0,   0,  19,  15,  15]),
+        new(AutoAbilityIds.DEATH_WARD,             [  0,   0,   0,  34,   6,   0,   0]),
+        new(AutoAbilityIds.ZOMBIEPROOF,            [  0,   0,   0,   0,  27,  10,  10]),
+        new(AutoAbilityIds.ZOMBIE_WARD,            [  0,   0,   0,   2,  27,   0,   0]),
+        new(AutoAbilityIds.STONEPROOF,             [  0,   0,   0,   0,  17,  15,  15]),
+        new(AutoAbilityIds.STONE_WARD,             [  0,   9,  22,  44,  31,   0,   0]),
+        new(AutoAbilityIds.POISONPROOF,            [  0,   0,   0,   0,  14,  10,  10]),
+        new(AutoAbilityIds.POISON_WARD,            [  0, 114,  57,  31,  21,   0,   0]),
+        new(AutoAbilityIds.SLEEPPROOF,             [  0,   0,  19,   0,   6,  10,  10]),
+        new(AutoAbilityIds.SLEEP_WARD,             [ 55,  29,  46,  50,  31,   0,   0]),
+        new(AutoAbilityIds.SILENCEPROOF,           [  0,   0,   0,  10,  13,  10,  10]),
+        new(AutoAbilityIds.SILENCE_WARD,           [ 39,  22,  24,  36,  20,   0,   0]),
+        new(AutoAbilityIds.DARKPROOF,              [  0,   0,   0,   0,   0,  10,  10]),
+        new(AutoAbilityIds.DARK_WARD,              [221, 103,  42,  36,  13,   0,   0]),
+        new(AutoAbilityIds.SLOWPROOF,              [  0,   0,   0,   0,  18,  10,  10]),
+        new(AutoAbilityIds.SLOW_WARD,              [  0, 149, 106,  35,  22,   0,   0]),
+        new(AutoAbilityIds.CONFUSEPROOF,           [  0,   0,   0,   0,   6,  15,  15]),
+        new(AutoAbilityIds.CONFUSE_WARD,           [  0,  41,  37,  56,  58,   0,   0]),
+        new(AutoAbilityIds.BERSERKPROOF,           [  0,   0,   0,   0,   8,  10,  10]),
+        new(AutoAbilityIds.BERSERK_WARD,           [  0,  79,  61,  51,  19,   0,   0]),
+        new(AutoAbilityIds.CURSEPROOF,             [  0,   0,   0,   7,   4,  10,  10]),
+        new(AutoAbilityIds.AUTO_SHELL,             [  0,   0,  14,   0,   0,  25,  25]),
+        new(AutoAbilityIds.AUTO_PROTECT,           [  0,   0,   0,   0,   9,  25,  25]),
+        new(AutoAbilityIds.AUTO_HASTE,             [  0,   0,  13,   0,   0,  20,  20]),
+        new(AutoAbilityIds.AUTO_REGEN,             [ 43,   0,   0,   0,   0,  25,  25]),
+        new(AutoAbilityIds.AUTO_REFLECT,           [ 65,   0,   0,   0,   0,  10,  10]),
+        new(AutoAbilityIds.SOS_SHELL,              [  0,   0,   0,  13,  51,   0,   0]),
+        new(AutoAbilityIds.SOS_PROTECT,            [  0,   0,   0,  18,  48,   0,   0]),
+        new(AutoAbilityIds.SOS_HASTE,              [  0,   0,   0,   5,  21,   0,   0]),
+        new(AutoAbilityIds.SOS_REGEN,              [  0,   0,   9,   0,  35,   0,   0]),
+        new(AutoAbilityIds.SOS_REFLECT,            [  0,   0,   0,   3,  16,   0,   0]),
+        new(AutoAbilityIds.SOS_NULTIDE,            [  0,  14,   5,  13,   9,   0,   0]),
+        new(AutoAbilityIds.SOS_NULFROST,           [  0,  16,   6,  18,   4,   0,   0]),
+        new(AutoAbilityIds.SOS_NULSHOCK,           [  0,   7,   2,  16,   6,   0,   0]),
+        new(AutoAbilityIds.SOS_NULBLAZE,           [  0,  14,   6,  17,   4,   0,   0]),
+        new(AutoAbilityIds.DEFENSE_3,              [ 69,  62,  35,   0,   0,   0,   0]),
+        new(AutoAbilityIds.DEFENSE_5,              [ 66,   0,  25,  23,   5,   0,   0]),
+        new(AutoAbilityIds.DEFENSE_10,             [  0,   0,   0,  11,  24,  15,  15]),
+        new(AutoAbilityIds.DEFENSE_20,             [  0,   0,   0,   0,   2,  40,  40]),
+        new(AutoAbilityIds.MAGIC_DEF_3,            [ 73,  14,  31,  26,   0,   0,   0]),
+        new(AutoAbilityIds.MAGIC_DEF_5,            [  0,   0,  10,  25,   4,   0,   0]),
+        new(AutoAbilityIds.MAGIC_DEF_10,           [  0,   0,  20,  44,   8,  15,  15]),
+        new(AutoAbilityIds.MAGIC_DEF_20,           [  0,   0,   0,   0,   8,  40,  40]),
+        new(AutoAbilityIds.HP_5,                   [  0,  93,  45,  51,   3,   0,   0]),
+        new(AutoAbilityIds.HP_10,                  [  0,   0,   3,  72,  84,   0,   0]),
+        new(AutoAbilityIds.HP_20,                  [  0,   0,   0,   0,  16,  25,  25]),
+        new(AutoAbilityIds.HP_30,                  [  0,   0,   0,   0,   0,  25,  25]),
+        new(AutoAbilityIds.MP_5,                   [  0,  31,  36,  31,   0,   0,   0]),
+        new(AutoAbilityIds.MP_10,                  [ 63,   0,   3,  18,  66,   0,   0]),
+        new(AutoAbilityIds.MP_20,                  [  0,   0,   0,   0,  35,  15,  15]),
+        new(AutoAbilityIds.MP_30,                  [  0,   0,   0,   0,   0,  15,  15]),
     ];
 
     // The tables above are written by hand: a row of the wrong length would only show when a piece drops.
@@ -215,9 +218,9 @@ public unsafe partial class MyModule
         for (int tier = 0; tier < GearTierShapes.Length; tier++)
         {
             (int[] slots, int[] abilities) = GearTierShapes[tier];
-            if (slots.Length != GearMaxSlots || abilities.Length != GearMaxSlots + 1)
+            if (slots.Length != GearSlotsWithFifth || abilities.Length != GearSlotsWithFifth + 1)
             {
-                logger.Error($"GearDrops: tier {tier} needs 4 slot weights and 5 ability weights");
+                logger.Error($"GearDrops: tier {tier} needs {GearSlotsWithFifth} slot weights and {GearSlotsWithFifth + 1} ability weights");
                 continue;
             }
 
@@ -233,7 +236,7 @@ public unsafe partial class MyModule
             }
 
             long slots_up_to = 0, abilities_up_to = 0;
-            for (int n = 0; n <= GearMaxSlots; n++)
+            for (int n = 0; n <= GearSlotsWithFifth; n++)
             {
                 abilities_up_to += Math.Max(abilities[n], 0);
                 if (n >= 1) slots_up_to += Math.Max(slots[n - 1], 0);
@@ -279,9 +282,11 @@ public unsafe partial class MyModule
         rollGear(gear, tier);
         FhCall.MsSetWeaponName.fnptr!(gear);
 
+        int slots = gear->slot_count + (hasFifthSlot(gear) ? 1 : 0);
         logger.Info($"Gear drop from m{monsterFile(mon):D3}: tier {tier} ({source}), {(gear->is_armor ? "armor" : "weapon")} " +
-                    $"for character {gear->owner}, {gear->slot_count} slots, abilities " +
-                    $"{gear->abilities[0]:X4} {gear->abilities[1]:X4} {gear->abilities[2]:X4} {gear->abilities[3]:X4}");
+                    $"for character {gear->owner}, {slots} slots, abilities " +
+                    $"{gear->abilities[0]:X4} {gear->abilities[1]:X4} {gear->abilities[2]:X4} {gear->abilities[3]:X4}" +
+                    (hasFifthSlot(gear) ? $" {fifthAbility(gear):X4}" : ""));
         return result;
     }
 
@@ -314,6 +319,11 @@ public unsafe partial class MyModule
         int    slots  = 1 + Math.Max(weightedIndex(slot_weights, roll), 0);
         int    wanted = Math.Min(Math.Max(weightedIndex(ability_weights, roll), 0), slots);
 
+        // The game's 4 slots, then the 5th; all empty until drawn.
+        gear->slot_count = (byte)Math.Min(slots, GearMaxSlots);
+        gear->__0x7      = slots > GearMaxSlots ? FifthSlotEmpty : FifthSlotNone;
+        for (int slot = 0; slot < GearMaxSlots; slot++) gear->abilities[slot] = NoAbility;
+
         GearAbility[] pool    = gear->is_armor ? ArmorAbilities : WeaponAbilities;
         int[]         weights = new int[pool.Length];
         int           count   = 0;
@@ -322,11 +332,8 @@ public unsafe partial class MyModule
             for (int i = 0; i < pool.Length; i++) weights[i] = gearWeight(pool[i], tier, gear, count);
             int pick = weightedIndex(weights, Random.Shared.NextDouble());
             if (pick < 0) break; // nothing left this piece can have
-            gear->abilities[count++] = pool[pick].Id;
+            setGearAbility(gear, count++, pool[pick].Id);
         }
-
-        gear->slot_count = (byte)slots;
-        for (int slot = count; slot < GearMaxSlots; slot++) gear->abilities[slot] = NoAbility;
     }
 
     // An ability's weight for this piece: 0 when the piece's owner can't get it or the piece already has an ability
@@ -339,7 +346,7 @@ public unsafe partial class MyModule
 
         byte group = autoAbility(ability.Id)->group_idx;
         for (int slot = 0; slot < count; slot++)
-            if (autoAbility(gear->abilities[slot])->group_idx == group) return 0;
+            if (autoAbility(gearAbility(gear, slot))->group_idx == group) return 0;
         return weight;
     }
 

@@ -27,6 +27,8 @@ public unsafe partial class MyModule : FhModule
         FhApi.Events.Common.GameLoop.PostLoadGame.subscribe(onGameLoaded);
         breakHpMpLimits();
         checkGearTables();
-        return applyHooks();
+        if (!applyHooks()) return false;
+        patchFifthSlot(); // after the hooks: see GearFifthSlot.cs
+        return true;
     }
 }

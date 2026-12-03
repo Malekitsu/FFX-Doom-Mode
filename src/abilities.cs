@@ -222,6 +222,7 @@ public unsafe partial class MyModule
 
     // Every loaded save gets the gear below, to test the changes above. A piece the inventory already holds
     // (same owner, kind and abilities) is not given again, so loading many times does not fill the inventory.
+    // A 5th ability gives the piece a 5th slot (GearFifthSlot.cs); NoAbility there: an empty 5th slot.
     // Only abilities the mod allows. Must be false in a release.
     private const bool DebugGiveGear = true;
 
@@ -237,6 +238,12 @@ public unsafe partial class MyModule
         (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.FIREPROOF]),
         (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.FIRE_EATER]),
         (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.NO_ENCOUNTERS]),
+        // 5th slot prototype: Strength +20% in the 5th slot only (Status: Strength), Counterattack in the 5th slot only
+        // (battle), HP +30% in the 5th slot only (Status: max HP), an empty 5th slot.
+        (PlySaveId.PC_TIDUS,   false, [AutoAbilityIds.FIRESTRIKE, AutoAbilityIds.ICESTRIKE, AutoAbilityIds.LIGHTNINGSTRIKE, AutoAbilityIds.WATERSTRIKE, AutoAbilityIds.STRENGTH_20]),
+        (PlySaveId.PC_TIDUS,   false, [AutoAbilityIds.PIERCING, NoAbility, NoAbility, NoAbility, AutoAbilityIds.COUNTERATTACK]),
+        (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.FIRE_WARD, AutoAbilityIds.ICE_WARD, AutoAbilityIds.LIGHTNING_WARD, AutoAbilityIds.WATER_WARD, AutoAbilityIds.HP_30]),
+        (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.DEFENSE_3, NoAbility, NoAbility, NoAbility, NoAbility]),
     ];
 
     // The values every piece in the game's own gear tables (weapon.bin) has, weapons and armor alike.
@@ -261,6 +268,7 @@ public unsafe partial class MyModule
             gear.slot_count   = DebugGearSlots;
             for (int slot = 0; slot < DebugGearSlots; slot++)
                 gear.abilities[slot] = slot < abilities.Length ? abilities[slot] : NoAbility;
+            if (abilities.Length > DebugGearSlots) setFifthAbility(&gear, abilities[DebugGearSlots]);
 
             if (inventoryHolds(&gear)) continue;
 
@@ -276,7 +284,7 @@ public unsafe partial class MyModule
         for (int i = 0; i < GearInventorySize; i++)
         {
             Equipment* owned = &Globals.save_data->equipment[i];
-            if (!owned->exists || owned->owner != gear->owner || owned->type != gear->type) continue;
+            if (!owned->exists || owned->owner != gear->owner || owned->type != gear->type || owned->__0x7 != gear->__0x7) continue;
 
             bool same = true;
             for (int slot = 0; slot < DebugGearSlots && same; slot++) same = owned->abilities[slot] == gear->abilities[slot];

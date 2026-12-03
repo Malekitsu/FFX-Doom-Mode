@@ -112,6 +112,7 @@ public unsafe partial class MyModule
             && TurnEnd.hook(this, h_TurnEnd)
             && OthersDelay.hook(this, h_OthersDelay)
             && FhCall.BattleRewards_AddGear.hook(this, h_BattleRewardsAddGear)
+            && FhCall.FUN_004d8aa0.hook(this, h_GearAbilityRows)
             ;
     }
 }
