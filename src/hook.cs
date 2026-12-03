@@ -69,6 +69,23 @@ public unsafe partial class MyModule
 
     internal static FhCallHandle<d_ElementalDamage> ElementalDamage => new(new FhCallLocation("FFX.exe", 0x38A360));
 
+    // Turn order, found in the same FFX.exe on 2026-12-03 (see ctb.cs).
+    // The delay of an action for a fighter: tick x rank, halved while Haste lasts, doubled while Slow lasts, 0..255.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_ActionDelay(Chr* chr, int rank, int haste_turns, int slow_turns);
+
+    // The end of a fighter's turn: takes the turn off the game's list and adds the action's delay to the fighter's counter.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_TurnEnd(int chr_id, int cue_idx, int arg3, int arg4);
+
+    // Sets one fighter's counter to 0 and the others' in the party to the delay of that fighter's action.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_OthersDelay(int chr_id, Chr* chr);
+
+    internal static FhCallHandle<d_ActionDelay> ActionDelay => new(new FhCallLocation("FFX.exe", 0x38D1D0));
+    internal static FhCallHandle<d_TurnEnd>     TurnEnd     => new(new FhCallLocation("FFX.exe", 0x3B20E0));
+    internal static FhCallHandle<d_OthersDelay> OthersDelay => new(new FhCallLocation("FFX.exe", 0x3B1AA0));
+
     // Each handler calls the rest of its chain with chain_from(<the handler itself>). Fahrenheit finds a hook's
     // place in the chain by the method and its object, not by one particular delegate, and keeps the hook alive.
     private bool applyHooks()
@@ -91,6 +108,9 @@ public unsafe partial class MyModule
             && SensorActive.hook(this, h_SensorActive)
             && ElementalDamage.hook(this, h_ElementalDamage)
             && FhCall.MsBattleEncountExe.hook(this, h_MsBattleEncountExe)
+            && ActionDelay.hook(this, h_ActionDelay)
+            && TurnEnd.hook(this, h_TurnEnd)
+            && OthersDelay.hook(this, h_OthersDelay)
             ;
     }
 }

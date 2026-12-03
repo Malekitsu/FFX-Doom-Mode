@@ -1141,6 +1141,7 @@ bool restorePartyFormation = false;
 public void battleEnded()
 {
     FhCall.FUN_003917d0.chain_from(battleEnded).fnptr!();
+    ctbRemainder.Clear(); // ctb.cs: the next battle starts with nothing left over
     if (Globals.Battle.btl->battle_end_type >1 && Globals.Battle.btl->battle_state == 0x21)
     {
         /*

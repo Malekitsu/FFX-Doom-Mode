@@ -15,9 +15,9 @@ namespace ffx_doom;
 //  - One MP Cost takes 75% off the MP cost instead of making it 1.
 //  - Sensor works for everyone while anyone in the party has it, reserves included.
 //  - No Encounters only works where someone in the party has reached the area's level.
-//  - Elemental Ward, Proof and Eater take 40%, 60% and 80% off the damage of the seven characters.
+//  - Elemental Ward, Proof and Eater take 40%, 60% and 75% off the damage of the seven characters.
 //  - Every character has Break HP Limit and Break MP Limit.
-//  - Capture, Auto-Med, Auto-Phoenix and Ribbon are on no gear.
+//  - Capture, Auto-Med, Auto-Phoenix, Ribbon and the four Distill are on no gear.
 // Which abilities can be customized is data: the recipes in efl/.../jppc/battle/kernel/kaizou.bin.
 // The gear the game hands out and the shops sell is data too: weapon.bin and shop_arms.bin in the same folder.
 // The new names and descriptions are in efl/.../new_*/battle/kernel/a_ability.bin, one file per language.
@@ -38,6 +38,7 @@ public unsafe partial class MyModule
     private static readonly HashSet<ushort> RemovedAbilities =
     [
         AutoAbilityIds.CAPTURE, AutoAbilityIds.AUTO_MED, AutoAbilityIds.AUTO_PHOENIX, AutoAbilityIds.RIBBON,
+        AutoAbilityIds.DISTILL_POWER, AutoAbilityIds.DISTILL_MANA, AutoAbilityIds.DISTILL_SPEED, AutoAbilityIds.DISTILL_ABILITY,
     ];
 
     // Strength, Magic, Defense and Magic Def +x%: the percent each one adds to the damage dealt, or takes off
@@ -56,7 +57,7 @@ public unsafe partial class MyModule
     // The game's own three outcomes are half damage (Ward), no damage (Proof) and damage turned into HP (Eater).
     private const int WardReduction  = 40;
     private const int ProofReduction = 60;
-    private const int EaterReduction = 80;
+    private const int EaterReduction = 75;
 
     // The game's switch for random encounters: 1 while they can happen. The game clears it when someone in the
     // party has No Encounters on their gear (MsSetSaveParam) and reads it when it rolls for an encounter.

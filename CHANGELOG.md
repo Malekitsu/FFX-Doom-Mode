@@ -27,9 +27,16 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 
 - The area level caps are applied level by level. One large AP reward can no longer carry a character past the cap.
 
+### Agility
+
+- Agility no longer works in steps. In the original game only certain values made a character faster (for example 44, 62, 98 and 170) and every point in between did nothing. Now every point shortens the wait between turns, for the party and for monsters alike.
+- At those values the speed is the same as before, so nobody gets slower. In between you are faster than before: up to a third more turns just below 170.
+- Agility above 170 keeps counting: at 255 you get about a quarter more turns than at 170.
+- The first turn of a battle and the Delay skills work as before.
+
 ### Weapons and armor
 
-- These abilities can no longer be customized: Break Damage Limit, Break HP Limit, Break MP Limit, Evade & Counter, Triple Overdrive, Overdrive → AP, Auto-Med, Auto-Phoenix and Ribbon.
+- These abilities can no longer be customized: Break Damage Limit, Break HP Limit, Break MP Limit, Evade & Counter, Triple Overdrive, Overdrive → AP, Auto-Med, Auto-Phoenix, Ribbon, Distill Power, Distill Mana, Distill Speed and Distill Ability.
 - Every character breaks the damage, HP and MP limits without any ability: damage and HP go up to 99,999, MP up to 9,999.
 - Gear that comes with Evade & Counter or Triple Overdrive, such as the Celestial Weapons, has Counterattack or Double Overdrive instead.
 - Counterattack is customized with 1 Clear Sphere. It needed a Friend Sphere.
@@ -37,8 +44,8 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 - One MP Cost becomes **Quarter MP Cost**: commands cost a quarter of their MP, rounded up, instead of 1 MP.
 - Sensor works for the whole party as long as any party member has it equipped, including the ones in reserve.
 - No Encounters only works against weaker enemies: at least one party member must have reached the level cap of the area.
-- The elemental defenses no longer halve, cancel or absorb damage. Ward, Proof and Eater are now **-40%**, **-60%** and **-80%** to the damage of that element, and are named that way (for example Fire -40%). Aeons keep their own elemental defenses.
-- Capture, Auto-Med, Auto-Phoenix and Ribbon are removed from the gear you buy and from monster drops. The Monster Arena still sells its weapons, without Capture. Greater Sphere, Shinryu and Penance still drop armor with Auto-Phoenix, Auto-Med and Ribbon.
+- The elemental defenses no longer halve, cancel or absorb damage. Ward, Proof and Eater are now **-40%**, **-60%** and **-75%** to the damage of that element, and are named that way (for example Fire -40%). Aeons keep their own elemental defenses.
+- Capture, Auto-Med, Auto-Phoenix, Ribbon and the four Distill abilities are removed from the gear you buy and from monster drops. The Monster Arena still sells its weapons, without Capture. Greater Sphere, Shinryu and Penance still drop armor with Auto-Phoenix, Auto-Med and Ribbon.
 
 ### Text
 
