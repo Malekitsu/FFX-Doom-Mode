@@ -86,6 +86,24 @@ public unsafe partial class MyModule
     internal static FhCallHandle<d_TurnEnd>     TurnEnd     => new(new FhCallLocation("FFX.exe", 0x3B20E0));
     internal static FhCallHandle<d_OthersDelay> OthersDelay => new(new FhCallLocation("FFX.exe", 0x3B1AA0));
 
+    // A command's MP cost in battle, found in the same FFX.exe on 2026-12-03 (see Blood Magic in NewAbilities.cs).
+    // The cost (MsGetCommandMP), or -1 when the fighter's MP can't pay it plus extra_mp or the command can't be used.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_CommandMpCheck(int chr_id, Command* command, int extra_mp);
+
+    // A fighter's turn gets its command ready: asks the cost above, compares it with the MP once more and keeps it
+    // at Chr+0x6CC. -1: the command goes ahead; 0: it doesn't. The turn's first byte is the fighter's id.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_CommandPrepare(byte* turn, int arg2);
+
+    // Called by TurnEnd: takes the cost kept at Chr+0x6CC from the MP, and the overdrive gauge's cost.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_CommandPay(int chr_id);
+
+    internal static FhCallHandle<d_CommandMpCheck> CommandMpCheck => new(new FhCallLocation("FFX.exe", 0x38C690));
+    internal static FhCallHandle<d_CommandPrepare> CommandPrepare => new(new FhCallLocation("FFX.exe", 0x38AB20));
+    internal static FhCallHandle<d_CommandPay>     CommandPay     => new(new FhCallLocation("FFX.exe", 0x38E5A0));
+
     // Each handler calls the rest of its chain with chain_from(<the handler itself>). Fahrenheit finds a hook's
     // place in the chain by the method and its object, not by one particular delegate, and keeps the hook alive.
     private bool applyHooks()
@@ -113,6 +131,9 @@ public unsafe partial class MyModule
             && OthersDelay.hook(this, h_OthersDelay)
             && FhCall.BattleRewards_AddGear.hook(this, h_BattleRewardsAddGear)
             && FhCall.FUN_004d8aa0.hook(this, h_GearAbilityRows)
+            && CommandMpCheck.hook(this, h_CommandMpCheck)
+            && CommandPrepare.hook(this, h_CommandPrepare)
+            && CommandPay.hook(this, h_CommandPay)
             ;
     }
 }

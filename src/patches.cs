@@ -772,6 +772,7 @@ public void battleEnded()
 
         changeAutoAbilities(); // the game reads the +x% of the equipped gear in here
         FhCall.MsSetSaveParam.chain_from(h_MsSetSaveParam).fnptr!(chr_id);
+        addFlatStats(chr_id); // the mod's flat stat abilities (NewAbilities.cs)
 
 
         if (chr_id > 7)
@@ -1035,6 +1036,7 @@ public void battleEnded()
             }
         }
         result = applyEliteDamage(param_1, result);
+        result = modAbilityDamage(param_1, target, command, targetted_stat, param_9, result); // NewAbilities.cs
         //logger.Info(result.ToString());
         return result;
     }

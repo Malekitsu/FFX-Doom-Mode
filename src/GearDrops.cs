@@ -136,6 +136,33 @@ public unsafe partial class MyModule
         new(AutoAbilityIds.MAGIC_5,                [ 37,  10,  22,  49,  39,   0,   0]),
         new(AutoAbilityIds.MAGIC_10,               [  0,   6,   7,  33,  54,  20,  20]),
         new(AutoAbilityIds.MAGIC_20,               [  0,   0,   0,   0,  11,  40,  40]),
+        // The mod's own abilities (NewAbilities.cs), added on 2026-12-03 with no weight yet.
+        new(ModAbilityIds.DRAIN,                   [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.MAGIC_DRAIN,             [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.STRENGTH_25,             [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.MAGIC_25,                [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.AGILITY_5,               [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.AGILITY_10,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.AGILITY_15,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.AGILITY_20,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.AGILITY_25,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.LUCK_3,                  [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.LUCK_6,                  [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.LUCK_9,                  [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.LUCK_12,                 [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.LUCK_15,                 [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ACCURACY_5,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ACCURACY_10,             [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ACCURACY_15,             [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ACCURACY_20,             [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ACCURACY_25,             [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_1,       [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_2,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_3,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_4,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_5,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_6,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.BLOOD_MAGIC,             [  0,   0,   0,   0,   0,   0,   0]),
     ];
 
     private static readonly GearAbility[] ArmorAbilities =
@@ -208,6 +235,32 @@ public unsafe partial class MyModule
         new(AutoAbilityIds.MP_10,                  [ 63,   0,   3,  18,  66,   0,   0]),
         new(AutoAbilityIds.MP_20,                  [  0,   0,   0,   0,  35,  15,  15]),
         new(AutoAbilityIds.MP_30,                  [  0,   0,   0,   0,   0,  15,  15]),
+        // The mod's own abilities (NewAbilities.cs), added on 2026-12-03 with no weight yet.
+        new(ModAbilityIds.HP_40,                   [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.MP_40,                   [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.DEFENSE_25,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.MAGIC_DEF_25,            [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.EVASION_8,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.EVASION_15,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.EVASION_22,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.EVASION_30,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.EVASION_40,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_1,       [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_2,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_3,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_4,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_5,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.ALL_STATS_FLAT_6,        [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.DAMAGE_TAKEN_3,          [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.DAMAGE_TAKEN_6,          [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.DAMAGE_TAKEN_9,          [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.DAMAGE_TAKEN_12,         [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.DAMAGE_TAKEN_15,         [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.SOS_NULALL,              [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.UNSTOPPABLE,             [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.MIND_FORTITUDE,          [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.PURITY,                  [  0,   0,   0,   0,   0,   0,   0]),
+        new(ModAbilityIds.MANA_SHIELD,             [  0,   0,   0,   0,   0,   0,   0]),
     ];
 
     // The tables above are written by hand: a row of the wrong length would only show when a piece drops.
@@ -343,6 +396,7 @@ public unsafe partial class MyModule
         int weight = tier < ability.Weights.Length ? ability.Weights[tier] : 0;
         if (weight <= 0) return 0;
         if (ability.Only != null && Array.IndexOf(ability.Only, (int)gear->owner) < 0) return 0;
+        if (!abilityLoaded(ability.Id)) return 0; // a new ability in a language without its row
 
         byte group = autoAbility(ability.Id)->group_idx;
         for (int slot = 0; slot < count; slot++)

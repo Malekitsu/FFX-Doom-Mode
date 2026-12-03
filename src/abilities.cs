@@ -76,6 +76,15 @@ public unsafe partial class MyModule
 
     private static AutoAbility* autoAbility(ushort ability) => excelEntry<AutoAbility>(AbilityTable, ability - AbilityIdBase);
 
+    // Whether the loaded table holds this ability. For an id it does not hold, the game's getter gives the table's
+    // first entry: the mod's new abilities (NewAbilities.cs) are only in the languages whose file the mod ships.
+    private static bool abilityLoaded(ushort ability)
+    {
+        ExcelHeader* header = excelHeader(AbilityTable);
+        int          idx    = ability - AbilityIdBase;
+        return header != null && header->element_size == sizeof(AutoAbility) && idx >= header->index_first && idx <= header->index_last;
+    }
+
     // Written in the table the game has loaded, so it holds for every language and for gear from any source.
     // A removed ability gets the whole entry of its fallback: name, description, effect and customization group.
     // Called every frame because the game can load its tables again, and before the game works out a character's
@@ -244,6 +253,13 @@ public unsafe partial class MyModule
         (PlySaveId.PC_TIDUS,   false, [AutoAbilityIds.PIERCING, NoAbility, NoAbility, NoAbility, AutoAbilityIds.COUNTERATTACK]),
         (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.FIRE_WARD, AutoAbilityIds.ICE_WARD, AutoAbilityIds.LIGHTNING_WARD, AutoAbilityIds.WATER_WARD, AutoAbilityIds.HP_30]),
         (PlySaveId.PC_TIDUS,   true,  [AutoAbilityIds.DEFENSE_3, NoAbility, NoAbility, NoAbility, NoAbility]),
+        // The mod's own abilities (NewAbilities.cs).
+        (PlySaveId.PC_TIDUS,   false, [ModAbilityIds.DRAIN, ModAbilityIds.MAGIC_DRAIN, ModAbilityIds.AGILITY_25, ModAbilityIds.LUCK_15, ModAbilityIds.STRENGTH_25]),
+        (PlySaveId.PC_TIDUS,   false, [ModAbilityIds.ALL_STATS_FLAT_6]),
+        (PlySaveId.PC_LULU,    false, [ModAbilityIds.BLOOD_MAGIC, ModAbilityIds.MAGIC_25, ModAbilityIds.MAGIC_DRAIN]),
+        (PlySaveId.PC_TIDUS,   true,  [ModAbilityIds.DAMAGE_TAKEN_15, ModAbilityIds.MANA_SHIELD, ModAbilityIds.EVASION_40, ModAbilityIds.ACCURACY_25, ModAbilityIds.HP_40]),
+        (PlySaveId.PC_TIDUS,   true,  [ModAbilityIds.SOS_NULALL, ModAbilityIds.UNSTOPPABLE, ModAbilityIds.MIND_FORTITUDE, ModAbilityIds.PURITY]),
+        (PlySaveId.PC_TIDUS,   true,  [ModAbilityIds.DEFENSE_25, ModAbilityIds.MAGIC_DEF_25, ModAbilityIds.MP_40]),
     ];
 
     // The values every piece in the game's own gear tables (weapon.bin) has, weapons and armor alike.
