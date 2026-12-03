@@ -420,45 +420,6 @@ public unsafe partial class MyModule
     private int ghyScaleSpawnCounter = 0;
 
     // =============================================================================
-    // LOOT HELPERS
-    // =============================================================================
-
-    public unsafe void setMonsterLoot(Chr* mon, ushort itemID, byte quantity)
-    {
-        // Ensure the loot pointer is not null
-        if (mon->loot != null)
-        {
-            ChrLoot* loot = mon->loot;
-
-            // Set all item and quantity fields
-            loot->item_loot.item_primary_common = itemID;
-            loot->item_loot.item_primary_rare = itemID;
-            loot->item_loot.item_secondary_common = itemID;
-            loot->item_loot.item_secondary_rare = itemID;
-            loot->item_loot.amount_primary_common = quantity;
-            loot->item_loot.amount_primary_rare = quantity;
-            loot->item_loot.amount_secondary_common = quantity;
-            loot->item_loot.amount_secondary_rare = quantity;
-            //same for overkill
-            loot->item_loot_overkill.item_primary_common = itemID;
-            loot->item_loot_overkill.item_primary_rare = itemID;
-            loot->item_loot_overkill.item_secondary_common = itemID;
-            loot->item_loot_overkill.item_secondary_rare = itemID;
-            loot->item_loot_overkill.amount_primary_common = quantity;
-            loot->item_loot_overkill.amount_primary_rare = quantity;
-            loot->item_loot_overkill.amount_secondary_common = quantity;
-            loot->item_loot_overkill.amount_secondary_rare = quantity;
-
-            // Optionally log the changes
-            logger.Info($"Set loot for monster to item ID {itemID} with quantity {quantity}");
-        }
-        else
-        {
-            logger.Error("Loot pointer is null, cannot set loot.");
-        }
-    }
-
-    // =============================================================================
     // CORE HOOKS - Monster Modifications
     // =============================================================================
 
@@ -472,464 +433,33 @@ public unsafe partial class MyModule
 
         Chr* mon = Globals.Battle.monster_characters + (chr_id - 0x14);
 
-        // Get area info using helpers
-        Areas currentArea = getArea(getFieldName());
-        string area = currentArea.ToString();
-        double mult = getAreaMultiplier(currentArea);
+        int   file = monsterFile(mon);
+        Areas zone = getArea(getFieldName());
+        int   hp0  = mon->ram.max_hp;
+        byte  str0 = mon->ram.strength, mag0 = mon->ram.magic, agi0 = mon->ram.agility, acc0 = mon->ram.accuracy;
 
-        //change HP
-        double baseHP = mon->ram.max_hp;
-        if (area == "TestToriyama") //fix, as it's also in albhed base
-        {
-            if (baseHP == 700 || baseHP == 1000 || baseHP == 1500 || baseHP == 1950 || baseHP == 2750 || baseHP == 5800 || baseHP == 6000 || baseHP == 9400 || baseHP == 9800 || baseHP == 27000 || baseHP == 64000)
-            {
-                mult += 2;
-            }
-        }
+        // MonsterStats.cs: the zone's row of the monster, or its base row.
+        MonsterRow? row = monsterRow(file, zone, out MonsterRow? baseRow, out bool zoneRow);
+        if (row != null) applyMonsterRow(mon, row, baseRow);
+        applyMonsterRules(mon, file, zone);
 
-        //change strength
-        double baseStr = mon->ram.strength;
-        double str = calcStrengthMult(baseStr, mult);
-
-        double hpMult = (mult - 1) * 0.5 + 1;
-        double hp = Math.Round(baseHP * hpMult / 5) * 5;
-        if (baseHP < 5) hp = baseHP;
-
-
-        //CHANGE MAGIC
-        double baseMagic = mon->ram.magic;
-        double magic = (int)Math.Sqrt(baseMagic * baseMagic * mult); //doubles magic damage, due to spell power not in the calculation, will be noticeably weaker early
-
-        //CHANGE AGILITY
-        double baseAgility = mon->ram.agility;
-        double agility = (int)Math.Round(baseAgility * (1 + (mult / 10)));
-
-        //increase accuracy
-        double baseAccuracy = mon->ram.accuracy;
-        double accuracy = (int)Math.Round(baseAccuracy * (1 + (mult - 1) / 5));
-
-        if (area == "MtGagazet" || area == "ZanarkandRuins" || area == "SinBattle" || area == "InsideSin" || area == "OmegaRuins")
-        {
-            mult *= 2;
-            agility = (int)Math.Round(baseAgility * (1 + (mult / 10)));
-            accuracy = (int)Math.Round(baseAccuracy * (1 + (mult - 1) / 5));
-            mult *= 0.5;
-        }
-
-        ////////////
-        ///BOSSES///
-        ////////////
-
-
-        //TROS BOSS, water resistance
-        if (baseHP == 2200 && area == "CidShip")
-        {
-            hp = baseHP * 2.0;
-            str = calcStrengthMult(str, 1.5);
-            mon->ram.elem_resist |= ElementFlags.WATER;
-        }
-
-        //KIMAHRI BOSS 
-        if (baseHP == 750 && area == "Besaid")
-        {
-            hp = baseHP * 2.0;
-        }
-
-        //SIN FIGHT (SHIP LIKI)
-        if (baseHP == 2000 && area == "ShipLiki")
-        {
-            likiSinSpawnCounter = 0; //needed to correctly reset spawn numbers
-        }
-        if (baseHP == 200 && area == "ShipLiki") //spawns
-        {
-            double nerfAmount = Math.Max(1 - Math.Floor(likiSinSpawnCounter / 3.0) * 0.2, 0.25);
-            double HPNerfAmount = Math.Max(1 - Math.Floor(likiSinSpawnCounter / 3.0) * 0.125, 0.5);
-            hp = baseHP * 2.0 * HPNerfAmount;
-            str = calcStrengthMult(baseStr, nerfAmount);
-            likiSinSpawnCounter += 1;
-        }
-
-        //OCHU FIGHT
-        if (baseHP == 4649 && area == "Kilika")
-        {
-            setMonsterLoot(mon, 0x0204A, 3); //change to fortune sphere
-            str = calcStrengthMult(baseStr, 3.5);
-            agility = baseAgility * 6.0;
-        }
-
-        //GUNO FIGHT
-        if (baseHP == 450 && area == "Kilika") //tentacles
-        {
-            hp = baseHP * 3.0;
-            str = calcStrengthMult(baseStr, 3);
-            agility = baseAgility * 1.5;
-            accuracy = baseAccuracy * 2.0;
-        }
-        if (baseHP == 3000 && area == "Kilika") //body
-        {
-            hp = baseHP * 2.0;
-            str = calcStrengthMult(baseStr, 3);
-            magic = (int)Math.Sqrt(baseMagic * baseMagic * 5);
-            agility = baseAgility * 2.5;
-        }
-
-        //ALBHED BALL SHOOTER
-        if (baseHP == 6000 && area == "CidShip")
-        {
-            hp = baseHP * 1.5;
-            str = calcStrengthMult(baseStr, 2.5);
-            agility = (int)Math.Round(12 * 1.5);
-        }
-
-        //AURON FIGHT
-        if (baseHP == 255 && area == "Luca")
-        {
-            hp = baseHP * 1.5;
-            str = calcStrengthMult(baseStr, 1.5);
-        }
-        //AURON FIGHT 2
-        if (baseHP == 1800 && area == "Luca")
-        {
-            str = calcStrengthMult(baseStr, 2);
-        }
-
-        //bikorn
-        if (baseHP == 1875 && area == "MiihenHighroad")
-        {
-            hp = baseHP * 1.5;
-        }
-        //piros
-        if (baseHP == 850 && area == "MiihenHighroad")
-        {
-            hp = baseHP * 1.5;
-        }
-        //belgemine
-        if (baseHP == 8000 && area == "MiihenHighroad")
-        {
-            hp = baseHP;
-            str = calcStrengthMult(baseStr, 1);
-            agility = baseAgility * 1.5;
-        }
-        //chokobo eater
-        if (baseHP == 10000 && area == "MiihenHighroad")
-        {
-            hp = baseHP * 2.0;
-            str = calcStrengthMult(baseStr, 3);
-            agility = baseAgility * 3.0;
-        }
-
-        if (baseHP <= 275 && area == "MushroomRock")
-        {
-            hp = hp * 1.5;
-        }
-
-        //Ghy scale
-        if (baseHP == 12000 && area == "MushroomRock")
-        {
-            modifyGhyScale = true;
-            ghyScaleSpawnCounter = 0;
-            hp = baseHP * 2.0;
-            str = calcStrengthMult(baseStr, 3);
-            agility = baseAgility * 3;
-        }
-        //head
-        if (baseHP == 4000 && area == "MushroomRock")
-        {
-            hp = baseHP * 2.0;
-
-            agility = baseAgility * 3;
-        }
-        //arms
-        if (baseHP == 800 && area == "MushroomRock")
-        {
-            double HPNerfAmount = Math.Max(1 - Math.Floor(ghyScaleSpawnCounter / 2.0) * 0.125, 0.5);
-            hp = baseHP * 3.0 * HPNerfAmount;
-            ghyScaleSpawnCounter += 1;
-        }
-
-        //hp change in moonflow
-        if (baseHP <= 600 && area == "Moonflow")
-        {
-            hp *= 2;
-            str = calcStrengthMult(baseStr, mult * 1.5);
-        }
-
-        //ochu change in moonflow
-        if (baseHP == 7200 && area == "Moonflow")
-        {
-            hp = baseHP;
-            agility = baseAgility * 3.0;
-            str = calcStrengthMult(baseStr, mult * 1.5);
-        }
-        //ixion nerf
-        if (baseHP == 6000 && area == "Moonflow")
-        {
-            hp = baseHP * 2;
-            str = baseStr;
-            magic = baseMagic;
-        }
-        //boss nerf
-        if (baseHP == 4000 && area == "Moonflow")
-        {
-            hp = baseHP * 3;
-            agility *= 3.0;
-        }
-
-
-        //thunder plains tuning
-        if (baseHP == 3600 && area == "ThunderPlains")
-        {
-            hp = baseHP * 3;
-            agility *= 3.0;
-        }
-
-        //thunder plains tuning for weaks
-        if (baseHP < 600 && area == "ThunderPlains")
-        {
-            hp *= 2;
-        }
-
-        //thunder plains tuning for weaks
-        if (baseHP < 600 && area == "MacalaniaForest")
-        {
-            hp *= 1.5;
-        }
-
-        //MacalaniaForest for strong
-        if (baseHP >= 2700 && area == "MacalaniaForest")
-        {
-            hp = baseHP * 2;
-        }
-
-        //MacalaniaForest sphere boss
-        if (baseHP >= 12000 && area == "MacalaniaForest")
-        {
-            hp = baseHP * 2.5;
-            str = calcStrengthMult(baseStr, 8);
-            agility = baseAgility * 2.5;
-            magic = magic = (int)Math.Sqrt(baseMagic * baseMagic * mult * 2);
-        }
-
-        //MacalaniaLake tuning for weaks
-        if (baseHP <= 710 && area == "MacalaniaLake")
-        {
-            hp *= 1.5;
-        }
-
-        //MacalaniaLake tuning for strong
-        if (baseHP == 18000 && area == "MacalaniaLake")
-        {
-            hp = baseHP * 2;
-        }
-
-        //MacalaniaLake albhed boss
-        if (baseHP == 16000 && area == "MacalaniaLake")
-        {
-            str = calcStrengthMult(baseStr, mult / 2);
-            agility = baseAgility * 3;
-        }
-
-        //Seymour fight
-        //Seymour
-        if (baseHP == 6000 && area == "MacalaniaTemple")
-        {
-            hp *= 1.5;
-            agility *= 3;
-        }
-        //Guards
-        if (baseHP == 2000 && area == "MacalaniaTemple")
-        {
-            hp *= 2;
-            agility *= 1.5;
-        }
-        //Anima
-        if (baseHP == 18000 && area == "MacalaniaTemple")
-        {
-            agility *= 3;
-        }
-        //Bikanel
-        //Bikanel tuning for weaks
-        if (baseHP <= 710 && area == "Bikanel")
-        {
-            hp *= 1.5;
-        }
-
-        //Bikanel tuning for strong
-        if (baseHP >= 12000 && area == "Bikanel")
-        {
-            hp = baseHP * 2;
-        }
-        //Bikanel tuning for strong
-        if (baseHP >= 18000 && area == "Bikanel")
-        {
-            hp = baseHP * 2;
-            str = calcStrengthMult(baseStr, mult / 2);
-        }
-
-        //bevelle nerf
-        if (baseHP >= 4200 && area == "BevelleTemple")
-        {
-            agility *= 0.75f;
-            str = calcStrengthMult(baseStr, mult * 0.7);
-        }
-        if (baseHP >= 2700 && area == "BevelleTemple")
-        {
-            magic = (int)Math.Sqrt(baseMagic * baseMagic * mult / 2);
-        }
-
-        //AEON BATTLE
-        if (area == "BevelleTemple")
-        {
-            if (baseHP == BossHpAeonValefor || baseHP == BossHpAeonIfrit || baseHP == BossHpAeonIxion)
-            {
-                //hp = baseHP * 2;
-                agility *= 2;
-                str = calcStrengthMult(baseStr, mult * 1.5);
-                magic = (int)Math.Sqrt(baseMagic * baseMagic * mult * 1.5);
-                if (baseHP == 12000) str = calcStrengthMult(baseStr, mult * 2);
-            }
-        }
-
-        if (area == "Bevelle")
-        {
-            if (baseHP == 3000 || baseHP == 4500)
-            {
-                str = calcStrengthMult(baseStr, mult / 3);
-                hp = baseHP * 2;
-            }
-            if (baseHP == 4200)
-            {
-                str = calcStrengthMult(baseStr, mult * 0.7);
-                magic = magic = (int)Math.Sqrt(baseMagic * baseMagic * mult / 3);
-            }
-            if (baseHP == 2700)
-            {
-                str = calcStrengthMult(baseStr, mult / 3);
-                magic = magic = (int)Math.Sqrt(baseMagic * baseMagic * mult / 3);
-            }
-            if (baseHP == 36000) //seymour
-            {
-                magic = magic = (int)Math.Sqrt(baseMagic * baseMagic * mult / 2.5);
-            }
-        }
-
-        if (area == "CalmLands" || area == "TestToriyama")
-        {
-
-
-            str = calcStrengthMult(baseStr, mult / 2);
-            magic = (int)Math.Sqrt(baseMagic * baseMagic * mult / 2.5);
-            if (baseHP < 2000) hp = baseHP * hpMult * 1.5;
-
-
-
-            if (baseHP == 5800) magic = (int)Math.Sqrt(baseMagic * baseMagic * mult / 5);
-            if (baseHP == 6000) //cats
-            {
-                magic = (int)Math.Sqrt(baseMagic * baseMagic * mult / 2);
-                hp = baseHP * (hpMult + 1) / 2;
-            }
-            if (baseHP == 9400) //yeti
-            {
-                str = calcStrengthMult(baseStr, mult / 2);
-                hp = baseHP * (hpMult + 1) / 2;
-            }
-            if (baseHP == 9800) //chimera
-            {
-                str = calcStrengthMult(baseStr, mult / 2.5);
-                hp = baseHP * (hpMult + 1) / 2;
-            }
-            if (baseHP == 64000) //boss
-            {
-                str = calcStrengthMult(baseStr, mult * 0.3);
-                mon->ram.status_suffer &= ~StatusPermanentFlags.PROVOKE;
-                hp *= 0.5;
-            }
-            if (baseHP == 15000) //shiva
-            {
-                hp = baseHP * 3;
-                str = calcStrengthMult(baseStr, mult);
-                magic = (int)Math.Sqrt(baseMagic * baseMagic * mult);
-                accuracy = 30;
-                agility *= 2;
-            }
-            if (baseHP == 9999) //shiva
-            {
-                hp *= 0.6;
-            }
-
-        }
-        //seymour
-        if (area == "MtGagazet")
-        {
-            if (baseHP == 70000)
-            {
-                //str = calcStrengthMult(baseStr, mult / 2);
-                //magic = (int)Math.Sqrt(baseMagic * baseMagic * mult / 2);
-                //hp *= 1;
-            }
-            if (baseHP == 9999)
-            {
-                fixRonso = true;
-            }
-        }
-        if (area == "InsideSin")
-        {
-            if (baseHP == 80000) hp *= 2;
-            if (baseHP == 95000)
-            {
-                str = calcStrengthMult(baseStr, mult * 0.75f);
-                magic = (int)Math.Sqrt(baseMagic * baseMagic * mult * 0.75);
-            }
-            if (baseHP == 80000) magic = (int)Math.Sqrt(baseMagic * baseMagic * mult * 0.4);
-            if (baseHP == 60000)
-            {
-                str = calcStrengthMult(baseStr, mult * 0.65f);
-                magic = (int)Math.Sqrt(baseMagic * baseMagic * mult * 0.65);
-            }
-
-        }
-//report changes
-        logger.Info("Area:" + area);
-        logger.Info("HP:" + baseHP + "->" + hp);
-        logger.Info("Str:" + baseStr + "->" + str);
-        logger.Info("Mag:" + baseMagic + "->" + magic);
-        logger.Info("Agi:" + baseAgility + "->" + agility);
-        logger.Info("Acc:" + baseAccuracy + "->" + accuracy);
-        // Apply hard mode multiplier to all calculated stats
+        // Hard Mode: on top of the table.
         if (HardMode)
         {
-            double hardMult = HardModeMultiplier;
+            double hardMult   = HardModeMultiplier;
             double hardHpMult = (hardMult - 1) * 0.5 + 1;
-            hp = Math.Round(hp * hardHpMult / 5) * 5;
-            str = calcStrengthMult(str, hardMult);
-            magic = (int)Math.Sqrt(magic * magic * hardMult);
-            agility = (int)Math.Round(agility * (1 + (hardMult / 10)));
-            accuracy = (int)Math.Round(accuracy * (1 + (hardMult - 1) / 5));
+            int    hardHp     = (int)(Math.Round(mon->ram.max_hp * hardHpMult / 5) * 5);
+            mon->ram.max_hp   = hardHp;
+            mon->ram.hp       = hardHp;
+            mon->ram.strength = (byte)Math.Clamp(calcStrengthMult(mon->ram.strength, hardMult), 0, 255);
+            mon->ram.magic    = (byte)Math.Clamp((int)Math.Sqrt(mon->ram.magic * mon->ram.magic * hardMult), 0, 255);
+            mon->ram.agility  = (byte)Math.Clamp((int)Math.Round(mon->ram.agility * (1 + (hardMult / 10))), 0, 255);
+            mon->ram.accuracy = (byte)Math.Clamp((int)Math.Round(mon->ram.accuracy * (1 + (hardMult - 1) / 5)), 0, 255);
         }
 
-        //convert to bytes and uint
-        int hpUint = (int)Math.Round(hp);
-        byte strByte = (byte)Math.Max(0, Math.Min(255, str));
-        byte magicByte = (byte)Math.Max(0, Math.Min(255, magic));
-        byte agilityByte = (byte)Math.Max(0, Math.Min(255, agility));
-        byte accuracyByte = (byte)Math.Max(0, Math.Min(255, accuracy));
-
-        //apply changes
-        mon->ram.max_hp = hpUint;
-        mon->ram.hp = hpUint;
-        mon->ram.strength = strByte;
-        mon->ram.agility = agilityByte;
-        mon->ram.magic = magicByte;
-        mon->ram.accuracy = accuracyByte;
-
-        //report changes
-        logger.Info("Area:" + area);
-        logger.Info("HP:" + baseHP + "->" + hp);
-        logger.Info("Str:" + baseStr + "->" + str);
-        logger.Info("Mag:" + baseMagic + "->" + magic);
-        logger.Info("Agi:" + baseAgility + "->" + agility);
-        logger.Info("Acc:" + baseAccuracy + "->" + accuracy);
+        string source = row == null ? "not in MonsterStats.cs: the game's stats" : zoneRow ? "its row for the zone" : "its base row: no row for the zone";
+        logger.Info($"Monster m{file:D3} {row?.Name} in {zone}, {source}. HP {hp0}->{mon->ram.max_hp}, Str {str0}->{mon->ram.strength}, " +
+                    $"Mag {mag0}->{mon->ram.magic}, Agi {agi0}->{mon->ram.agility}, Acc {acc0}->{mon->ram.accuracy}");
 
         //AGILITY FIX TO ACTUALLY WORK
         //byte tick_speed = MsGetRomCTBcountDelegate(mon->agility);
@@ -938,6 +468,58 @@ public unsafe partial class MyModule
 
         filterMonsterLoot(mon);
         rollElite(mon, chr_id);
+    }
+
+    // Monsters whose stats depend on what happened earlier in the battle, on top of their row in MonsterStats.cs.
+    private const int MonSin = 113, MonSinspawnEchuilles = 114, MonSinscale = 107; // Sin, on the boat to Kilika
+    private const int MonSinspawnGui = 117, MonGuiArm = 161;                        // Mushroom Rock
+    private const int MonDefenderX = 229, MonBiranRonso = 134, MonYenkeRonso = 135;
+
+    private void applyMonsterRules(Chr* mon, int file, Areas zone)
+    {
+        switch (zone, file)
+        {
+            case (Areas.ShipLiki, MonSin or MonSinspawnEchuilles):
+                likiSinSpawnCounter = 0; // a new fight with Sin: its Sinscales start at full strength
+                break;
+
+            case (Areas.ShipLiki, MonSinscale):
+            {
+                // Every 3 Sinscales, the next ones hit 20% softer and have 12.5% less HP (down to 25% and 50%).
+                double nerfAmount   = Math.Max(1 - Math.Floor(likiSinSpawnCounter / 3.0) * 0.2, 0.25);
+                double HPNerfAmount = Math.Max(1 - Math.Floor(likiSinSpawnCounter / 3.0) * 0.125, 0.5);
+                int    hp           = (int)Math.Round(mon->ram.max_hp * HPNerfAmount);
+                mon->ram.max_hp   = hp;
+                mon->ram.hp       = hp;
+                mon->ram.strength = (byte)Math.Clamp(calcStrengthMult(mon->ram.strength, nerfAmount), 0, 255);
+                likiSinSpawnCounter += 1;
+                break;
+            }
+
+            case (Areas.MushroomRock, MonSinspawnGui):
+                modifyGhyScale       = true;
+                ghyScaleSpawnCounter = 0;
+                break;
+
+            case (Areas.MushroomRock, MonGuiArm):
+            {
+                // Every 2 arms, the next ones have 12.5% less HP (down to 50%).
+                double HPNerfAmount = Math.Max(1 - Math.Floor(ghyScaleSpawnCounter / 2.0) * 0.125, 0.5);
+                int    hp           = (int)Math.Round(mon->ram.max_hp * HPNerfAmount);
+                mon->ram.max_hp = hp;
+                mon->ram.hp     = hp;
+                ghyScaleSpawnCounter += 1;
+                break;
+            }
+
+            case (Areas.CalmLands, MonDefenderX):
+                mon->ram.status_suffer &= ~StatusPermanentFlags.PROVOKE;
+                break;
+
+            case (Areas.MtGagazet, MonBiranRonso or MonYenkeRonso):
+                fixRonso = true;
+                break;
+        }
     }
 
     //required for agility

@@ -45,7 +45,8 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 - Sensor works for the whole party as long as any party member has it equipped, including the ones in reserve.
 - No Encounters only works against weaker enemies: at least one party member must have reached the level cap of the area.
 - The elemental defenses no longer halve, cancel or absorb damage. Ward, Proof and Eater are now **-40%**, **-60%** and **-75%** to the damage of that element, and are named that way (for example Fire -40%). Aeons keep their own elemental defenses.
-- Capture, Auto-Med, Auto-Phoenix, Ribbon and the four Distill abilities are removed from the gear you buy and from monster drops. The Monster Arena still sells its weapons, without Capture. Greater Sphere, Shinryu and Penance still drop armor with Auto-Phoenix, Auto-Med and Ribbon.
+- Capture, Auto-Med, Auto-Phoenix, Ribbon and the four Distill abilities are removed from the gear you buy and from monster drops. The Monster Arena still sells its weapons, without Capture.
+- Gear dropped by monsters now comes in **tiers**. Each area has its own chances of each tier, from 0 to 4. The tier decides how many slots and abilities a piece has and which abilities it can get. The abilities no longer depend on the monster, and a monster no longer always gives the same ability. How often monsters drop gear has not changed.
 
 ### Text
 
