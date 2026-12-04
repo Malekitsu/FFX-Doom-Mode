@@ -22,6 +22,7 @@ public unsafe partial class MyModule : FhModule
     // Hooks and event subscriptions are only allowed here.
     public override bool init(FhModContext mod_context, FileStream global_state_file)
     {
+        loadSettings(mod_context.Paths.ModDir); // Settings.cs: first, the patches below read the options
         SphereGridChange.load(mod_context.Paths.ResourcesDir);
         FhApi.Events.Common.GameLoop.PostUpdate.subscribe(post_update);
         FhApi.Events.Common.GameLoop.PostLoadGame.subscribe(onGameLoaded);

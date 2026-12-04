@@ -117,6 +117,14 @@ public unsafe partial class MyModule
 
     internal static FhCallHandle<d_SpoilsGearColumn> SpoilsGearColumn => new(new FhCallLocation("FFX.exe", 0x4BBED0));
 
+    // The keys of two of the game's boosters (Boosters.cs), found on 2026-12-04: 1 when the key was pressed this frame.
+    // One caller each, the booster handler at 0x257140.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int d_BoosterKey();
+
+    internal static FhCallHandle<d_BoosterKey> InvincibleBoosterKey => new(new FhCallLocation("FFX.exe", 0x2F76C0));
+    internal static FhCallHandle<d_BoosterKey> EncounterBoosterKey  => new(new FhCallLocation("FFX.exe", 0x2F75C0));
+
     // Each handler calls the rest of its chain with chain_from(<the handler itself>). Fahrenheit finds a hook's
     // place in the chain by the method and its object, not by one particular delegate, and keeps the hook alive.
     private bool applyHooks()
@@ -149,6 +157,9 @@ public unsafe partial class MyModule
             && CommandMpCheck.hook(this, h_CommandMpCheck)
             && CommandPrepare.hook(this, h_CommandPrepare)
             && CommandPay.hook(this, h_CommandPay)
+            && FhCall.MsSetSaveStartGame.hook(this, h_MsSetSaveStartGame)
+            && InvincibleBoosterKey.hook(this, h_InvincibleBoosterKey)
+            && EncounterBoosterKey.hook(this, h_EncounterBoosterKey)
             ;
     }
 }

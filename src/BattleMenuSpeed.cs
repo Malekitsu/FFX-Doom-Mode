@@ -17,10 +17,11 @@ namespace ffx_doom;
 // So every page ignores the buttons for 0.30-0.45 s after it appears: the delay felt at each step of a command.
 // Here the start time is read BattleMenuSkip seconds in the past, at the one call that reads the clock for it: the
 // page opens as if that much time had already gone by, and every step of its timeline moves forward the same.
+// On or off: the "Battle Menu Latency Fix" option (Settings.cs), read when the mod starts.
 public unsafe partial class MyModule
 {
-    // Seconds of each page's opening skipped: 0.5 = all of it (the last step ends at 0.50 s); 0 = the game's menus.
-    private static readonly double BattleMenuSkip = 0.5;
+    // All of it: the last step of a page's opening ends at 0.50 s.
+    private const double BattleMenuSkip = 0.5;
 
     // The page loop's "open" step: "call clock" (E8 rel32), then fstp [esi+48h] stores the start time.
     private const nint MenuPageStartCall = 0x49AEF6;
@@ -29,7 +30,7 @@ public unsafe partial class MyModule
     // A place that is not the game's own code means another FFX.exe: nothing is changed then.
     private static void patchBattleMenuSpeed()
     {
-        if (BattleMenuSkip <= 0) return;
+        if (!BattleMenuLatencyFix.On) return;
 
         if (FhUtil.get_at<byte>(MenuPageStartCall) != 0xE8 ||
             FhUtil.get_at<int>(MenuPageStartCall + 1) != (int)(GameClockAt - (MenuPageStartCall + 5)))
@@ -42,7 +43,7 @@ public unsafe partial class MyModule
         int* rel    = FhUtil.ptr_at<int>(MenuPageStartCall + 1);
         using (new FhVirtualProtectScope<int>(rel, PAGE_PROTECTION_FLAGS.PAGE_EXECUTE_READWRITE))
             *rel = (int)(target - ((nint)FhUtil.ptr_at<byte>(MenuPageStartCall) + 5));
-        logger.Info($"Battle menu speed: each page opens {BattleMenuSkip:0.##} s ahead in its timeline");
+        logger.Info($"Battle Menu Latency Fix: each page opens {BattleMenuSkip:0.##} s ahead in its timeline");
     }
 
     // In place of the clock, for a page that opens: the time BattleMenuSkip seconds ago.

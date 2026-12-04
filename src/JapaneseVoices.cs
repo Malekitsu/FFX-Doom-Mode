@@ -11,11 +11,9 @@ namespace ffx_doom;
 // Only the sound: the videos (their voices are in the video files, picked by region at 0x2D8300), the logo and
 // whatever else asks for the region still get the real one.
 // Found on 2026-12-04 in the FFX.exe Fahrenheit alpha12 supports.
+// On or off: the "Japanese Voices" option (Settings.cs), read when the mod starts.
 public unsafe partial class MyModule
 {
-    // false: the voices of the chosen language, as in the game.
-    private static readonly bool JapaneseVoices = true;
-
     // "mov edi, [eax]" (8B 38): the region, read from the language manager.
     private const nint   SoundRegionRead = 0x307089;
     private const ushort ReadRegion      = 0x388B;
@@ -24,7 +22,7 @@ public unsafe partial class MyModule
     // A place that is not the game's own code means another FFX.exe: nothing is changed then.
     private static void patchJapaneseVoices()
     {
-        if (!JapaneseVoices) return;
+        if (!JapaneseVoicesOption.On) return;
 
         if (FhUtil.get_at<ushort>(SoundRegionRead) != ReadRegion)
         {

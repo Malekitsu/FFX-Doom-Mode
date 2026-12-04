@@ -261,48 +261,7 @@ public unsafe partial class MyModule
             _ => null
         };
 
-        if (chr_id == 0)
-        {
-            currentPlySave->base_defense = 26;
-            currentPlySave->base_magic_defense = 20;
-        }
-        if (chr_id == 1)
-        {
-            currentPlySave->base_mp = 44;
-            currentPlySave->base_defense = 20;
-            currentPlySave->base_magic_defense = 26;
-        }
-        if (chr_id == 2)
-        {
-            currentPlySave->base_defense = 36;
-            currentPlySave->base_magic_defense = 18;
-        }
-        if (chr_id == 3)
-        {
-            currentPlySave->base_hp = 744;
-            currentPlySave->base_mp = 38;
-            currentPlySave->base_strength = 18;
-            currentPlySave->base_defense = 28;
-            currentPlySave->base_magic_defense = 28;
-        }
-        if (chr_id == 4)
-        {
-            currentPlySave->base_defense = 24;
-            currentPlySave->base_magic_defense = 24;
-        }
-        if (chr_id == 5)
-        {
-            currentPlySave->base_mp = 52;
-            currentPlySave->base_defense = 12;
-            currentPlySave->base_magic_defense = 32;
-        }
-        if (chr_id == 6)
-        {
-            if (currentPlySave->base_defense == 8) currentPlySave->slv_spent = 12; //set base level to 12 instead of 25, only the first time
-            currentPlySave->base_defense = 20;
-            currentPlySave->base_magic_defense = 20;
-        }
-
+        // The base stats are set at the start of a game and on load (CharacterStats.cs).
 
         Areas currentArea = getArea(field_name);
         int areaLevel = areaApValues[currentArea];
@@ -724,7 +683,8 @@ public void battleEnded()
 {
     FhCall.FUN_003917d0.chain_from(battleEnded).fnptr!();
     ctbRemainder.Clear(); // ctb.cs: the next battle starts with nothing left over
-    if (Globals.Battle.btl->battle_end_type >1 && Globals.Battle.btl->battle_state == 0x21)
+    if (RestoreFormationOption.On // Settings.cs
+        && Globals.Battle.btl->battle_end_type >1 && Globals.Battle.btl->battle_state == 0x21)
     {
         /*
         for (int i = 0; i < 10; i++)

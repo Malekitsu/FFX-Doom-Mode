@@ -234,7 +234,7 @@ public unsafe partial class MyModule
             new(148, "Sinscale", // no escape; also in: BattleSim
                 new() { HP =    150, MP =     0, Overkill =    500, Str =  11, Def =   1, Mag =   1, MDef =   1, Agi =  10, Luck =   1, Eva =   0, Acc =   1 }),
             new(159, "Sinspawn Ammes", // no escape; also in: BattleSim
-                new() { HP =   3600, MP =   400, Overkill =   1000, Str =  10, Def =   1, Mag =   7, MDef =   1, Agi =  11, Luck =  10, Eva =   0, Acc =   1 }),
+                new() { HP =   2400, MP =   400, Overkill =   1000, Str =  10, Def =   1, Mag =   7, MDef =   1, Agi =  11, Luck =  10, Eva =   0, Acc =   1 }),
             new(170, "Tanker", // Zanarkand, opening; no escape; also in: BattleSim
                 new() { HP =   1500, MP =     1, Overkill =   1000, Str =  10, Def =   1, Mag =   1, MDef =   1, Agi =   1, Luck =  15, Eva =   0, Acc =   1 }),
         ]),

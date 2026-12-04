@@ -36,6 +36,11 @@ public unsafe partial class MyModule
     {
         BtlRewardData* rewards = Globals.Battle.reward_data;
         ExcelHeader*   table   = excelHeader(AbilityTable);
+        if (!SpoilsAbilitiesOption.On) // Settings.cs: off, the game's column
+        {
+            SpoilsGearColumn.chain_from(h_SpoilsGearColumn).fnptr!(x_offset);
+            return;
+        }
         if (rewards == null || table == null || table->element_size != sizeof(AutoAbility))
         {
             SpoilsGearColumn.chain_from(h_SpoilsGearColumn).fnptr!(x_offset); // ability names unknown: the game's column
