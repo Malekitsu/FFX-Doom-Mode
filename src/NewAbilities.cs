@@ -11,7 +11,8 @@ namespace ffx_doom;
 // Each row has its name, description, its own group (so they all add up, with each other and with the game's)
 // and its number in stat_inc_amount, the same number its texts show. Who runs the effect:
 //  - the game, from the row's own data: Strength, Magic, Defense and Magic Def +25%, HP and MP +40%, SOS NulAll
-//    (the four SOS Nul in one row), Unstoppable, Mind Fortitude and Purity (several status defences in one row);
+//    (the four SOS Nul in one row), Unstoppable, Mind Fortitude and Purity (several status defences in one row),
+//    Tetrastrike and Elements -75% (the four elemental Strikes / Eaters in one row; -75% is the mod's Eater, abilities.cs);
 //  - the mod, here: flat stats, Drain, Magic Drain, Damage Taken, Mana Shield and Blood Magic (ModAbilityEffects).
 // The numbers live in the file, next to the texts that show them; here only what each ability does.
 // Only the languages whose a_ability.bin the mod ships have the rows (English, Italian, French, German, Spanish);
@@ -34,6 +35,8 @@ public unsafe partial class MyModule
                             ALL_STATS_FLAT_4 = 0x80AA, ALL_STATS_FLAT_5 = 0x80AB, ALL_STATS_FLAT_6 = 0x80AC;
         public const ushort SOS_NULALL = 0x80AD, UNSTOPPABLE = 0x80AE, MIND_FORTITUDE = 0x80AF, PURITY = 0x80B0;
         public const ushort MANA_SHIELD = 0x80B1, BLOOD_MAGIC = 0x80B2;
+        // 2026-12-04
+        public const ushort TETRASTRIKE = 0x80B3, TETRA_EATER = 0x80B4;
     }
 
     // What the mod does with an ability's number:

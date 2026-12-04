@@ -17,7 +17,8 @@ namespace ffx_doom;
 //  - No Encounters only works where someone in the party has reached the area's level.
 //  - Elemental Ward, Proof and Eater take 40%, 60% and 75% off the damage of the seven characters.
 //  - Every character has Break HP Limit and Break MP Limit.
-//  - Capture, Auto-Med, Auto-Phoenix, Ribbon and the four Distill are on no gear.
+//  - Capture, Auto-Med, Auto-Phoenix, Ribbon, the four Distill, Overdrive -> AP, Double AP and Triple AP are on
+//    no gear and no recipe gives them (their recipes ask for a Master Sphere).
 // Which abilities can be customized is data: the recipes in efl/.../jppc/battle/kernel/kaizou.bin.
 // The gear the game hands out and the shops sell is data too: weapon.bin and shop_arms.bin in the same folder.
 // The new names and descriptions are in efl/.../new_*/battle/kernel/a_ability.bin, one file per language.
@@ -39,6 +40,7 @@ public unsafe partial class MyModule
     [
         AutoAbilityIds.CAPTURE, AutoAbilityIds.AUTO_MED, AutoAbilityIds.AUTO_PHOENIX, AutoAbilityIds.RIBBON,
         AutoAbilityIds.DISTILL_POWER, AutoAbilityIds.DISTILL_MANA, AutoAbilityIds.DISTILL_SPEED, AutoAbilityIds.DISTILL_ABILITY,
+        AutoAbilityIds.OVERDRIVE_TO_AP, AutoAbilityIds.DOUBLE_AP, AutoAbilityIds.TRIPLE_AP,
     ];
 
     // Strength, Magic, Defense and Magic Def +x%: the percent each one adds to the damage dealt, or takes off
@@ -260,6 +262,8 @@ public unsafe partial class MyModule
         (PlySaveId.PC_TIDUS,   true,  [ModAbilityIds.DAMAGE_TAKEN_15, ModAbilityIds.MANA_SHIELD, ModAbilityIds.EVASION_40, ModAbilityIds.ACCURACY_25, ModAbilityIds.HP_40]),
         (PlySaveId.PC_TIDUS,   true,  [ModAbilityIds.SOS_NULALL, ModAbilityIds.UNSTOPPABLE, ModAbilityIds.MIND_FORTITUDE, ModAbilityIds.PURITY]),
         (PlySaveId.PC_TIDUS,   true,  [ModAbilityIds.DEFENSE_25, ModAbilityIds.MAGIC_DEF_25, ModAbilityIds.MP_40]),
+        (PlySaveId.PC_TIDUS,   false, [ModAbilityIds.TETRASTRIKE]),
+        (PlySaveId.PC_TIDUS,   true,  [ModAbilityIds.TETRA_EATER]),
     ];
 
     // The values every piece in the game's own gear tables (weapon.bin) has, weapons and armor alike.
