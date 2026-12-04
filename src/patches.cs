@@ -821,16 +821,25 @@ public void battleEnded()
     public uint h_MsCalcDamageCommand(Chr* param_1, Chr* target, PCommand* command, nint dmg_formula, int power, byte target_status__0x606, int targetted_stat, int should_vary, uint* param_9, uint* param_10, int dmg)
     {
         // StatBuffs.cs: the game's formulas run without Cheer and Focus (their stacks at 0 for this call); the mod's come after.
-        byte attackerCheer = param_1->ram.cheer_stacks, targetCheer = target->ram.cheer_stacks;
-        byte attackerFocus = param_1->ram.focus_stacks, targetFocus = target->ram.focus_stacks;
-        param_1->ram.cheer_stacks = 0; param_1->ram.focus_stacks = 0;
-        target->ram.cheer_stacks  = 0; target->ram.focus_stacks  = 0;
+        // The game also calls this with no command (0x38D7AC, setting a fighter up at the start of a battle).
+        bool  fighters      = param_1 != null && target != null;
+        byte  attackerCheer = 0, targetCheer = 0, attackerFocus = 0, targetFocus = 0;
+        if (fighters)
+        {
+            attackerCheer = param_1->ram.cheer_stacks; targetCheer = target->ram.cheer_stacks;
+            attackerFocus = param_1->ram.focus_stacks; targetFocus = target->ram.focus_stacks;
+            param_1->ram.cheer_stacks = 0; param_1->ram.focus_stacks = 0;
+            target->ram.cheer_stacks  = 0; target->ram.focus_stacks  = 0;
+        }
         uint result;
         try     { result = MsCalcDamageCommand.chain_from(h_MsCalcDamageCommand).fnptr!(param_1, target, command, dmg_formula, power, target_status__0x606, targetted_stat, should_vary, param_9, param_10, dmg); }
         finally
         {
-            param_1->ram.cheer_stacks = attackerCheer; param_1->ram.focus_stacks = attackerFocus;
-            target->ram.cheer_stacks  = targetCheer;   target->ram.focus_stacks  = targetFocus;
+            if (fighters)
+            {
+                param_1->ram.cheer_stacks = attackerCheer; param_1->ram.focus_stacks = attackerFocus;
+                target->ram.cheer_stacks  = targetCheer;   target->ram.focus_stacks  = targetFocus;
+            }
         }
         if (dmg_formula == 13) return result;
 
@@ -869,7 +878,7 @@ public void battleEnded()
             }
         }
         result = applyEliteDamage(param_1, result);
-        result = applyStatBuffs(param_1, target, &command->command, result); // StatBuffs.cs
+        result = applyStatBuffs(param_1, target, command, result); // StatBuffs.cs
         result = modAbilityDamage(param_1, target, command, targetted_stat, param_9, result); // NewAbilities.cs
         return result;
     }

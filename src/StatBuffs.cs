@@ -165,12 +165,14 @@ public unsafe partial class MyModule
     }
 
     // From h_MsCalcDamageCommand. The kind of damage is the command's: Command.flags_damage bit 0 physical, bit 1
-    // magical. Healing is left alone.
-    private static uint applyStatBuffs(Chr* attacker, Chr* target, Command* command, uint result)
+    // magical. Healing is left alone. The game also asks for damage with no command (a fighter's setup): left alone.
+    // The null check comes before &pcommand->command: taking a field's address through a null pointer throws in C#.
+    private static uint applyStatBuffs(Chr* attacker, Chr* target, PCommand* pcommand, uint result)
     {
-        if (result == 0 || result >= 0x80000000 || command == null) return result;
+        if (result == 0 || result >= 0x80000000 || pcommand == null || attacker == null || target == null) return result;
 
-        long damage = result;
+        Command* command = &pcommand->command;
+        long     damage  = result;
         if (command->deals_physical_damage) damage = buffedDamage(damage, attacker->ram.cheer_stacks, target->ram.cheer_stacks);
         if (command->deals_magical_damage)  damage = buffedDamage(damage, attacker->ram.focus_stacks, target->ram.focus_stacks);
         return (uint)Math.Min(damage, 0x7FFFFFFFL);
