@@ -318,7 +318,7 @@ public unsafe partial class MyModule
 
                 //CHANGE AP
 
-                double ap = baseAP;
+                double ap = baseAP * _eliteApMult; // elite.cs: 1 unless these are an elite's AP
                 if (HardMode){
                     ap *= HardModeMultiplier;
                 }

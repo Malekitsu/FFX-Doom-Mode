@@ -10,12 +10,14 @@ using FhCall = Fahrenheit.FFX.FhCall;
 namespace ffx_doom;
 
 // The gear monsters drop, by tier. A monster drops a tier drawn from its zone's weights (ZoneGearTiers), or the
-// GearTier of its loot group in MonsterStats.cs. The tier decides how many slots (up to 5: the 5th is in
+// GearTier of its loot group in MonsterStats.cs; an elite (elite.cs) drops its zone's highest tier + 1. The tier decides how many slots (up to 5: the 5th is in
 // GearFifthSlot.cs) and abilities a piece has (GearTierShapes) and which abilities it can draw (WeaponAbilities,
 // ArmorAbilities): the abilities no longer come from the monster's own lists
 // (ChrLoot.equipment_loot), and no ability is always there any more.
-// The rest stays the game's (FFX.exe 0x398C10): whether gear drops at all (ChrLoot.drop_chance_equipment), who gets
-// it (1 chance per party member, 3 more for the one who landed the killing blow), weapon or armor (50/50), its power.
+// The chance that gear drops at all is the game's ChrLoot.drop_chance_equipment, times GearDropChanceMultiplier when
+// it is at most GearDropLowChance.
+// The rest stays the game's (FFX.exe 0x398C10): who gets it (1 chance per party member, 3 more for the one who
+// landed the killing blow), weapon or armor (50/50), its power.
 public unsafe partial class MyModule
 {
     // Tiers 0..6: 0 the start of the game, 1..4 the zones that follow, 5 and 6 special loot of strong bosses (no zone
@@ -107,7 +109,7 @@ public unsafe partial class MyModule
         new(AutoAbilityIds.ONE_MP_COST,            [         3, 4, 5, 6]),
         new(AutoAbilityIds.DOUBLE_OVERDRIVE,       [         3, 4, 5, 6]),
         new(AutoAbilityIds.SOS_OVERDRIVE,          [   1, 2, 3, 4      ]),
-        new(AutoAbilityIds.GILLIONAIRE,            [   1, 2, 3, 4      ]),
+        new(AutoAbilityIds.GILLIONAIRE,            [            4, 5, 6]),
         new(AutoAbilityIds.NO_ENCOUNTERS,          [      2, 3, 4      ]),
         new(AutoAbilityIds.FIRESTRIKE,             [0, 1, 2, 3, 4      ]),
         new(AutoAbilityIds.ICESTRIKE,              [0, 1, 2, 3, 4      ]),
@@ -320,6 +322,34 @@ public unsafe partial class MyModule
         }
     }
 
+    // Low gear drop chances x2 (2026-12-04): only a game chance up to GearDropLowChance; the others stay the game's.
+    // The game's chance is 0..255 (rand % 255 < chance, so 255 = always). Still at most one piece per monster: the
+    // game rolls once.
+    private const int GearDropChanceMultiplier = 2;
+    private const int GearDropLowChance        = 16;
+
+    // The game rolls the spoils of one dead monster. The gear chance is raised for this roll only and put back after:
+    // the loot data stays the game's, so a chance is never doubled twice (a ChrLoot read again, by the next monster
+    // of the same kind or the next battle, finds the game's value). An elite's spoils have their own roll (elite.cs).
+    public void h_SpoilsRoll(int killer_id, Chr* mon, ChrLoot* loot, int overkill, int flags)
+    {
+        if (loot != null && isElite(mon))
+        {
+            eliteSpoilsRoll(killer_id, mon, loot, overkill, flags);
+            return;
+        }
+        if (loot == null || loot->drop_chance_equipment > GearDropLowChance)
+        {
+            SpoilsRoll.chain_from(h_SpoilsRoll).fnptr!(killer_id, mon, loot, overkill, flags);
+            return;
+        }
+
+        byte chance = loot->drop_chance_equipment;
+        loot->drop_chance_equipment = (byte)Math.Min(chance * GearDropChanceMultiplier, byte.MaxValue);
+        try     { SpoilsRoll.chain_from(h_SpoilsRoll).fnptr!(killer_id, mon, loot, overkill, flags); }
+        finally { loot->drop_chance_equipment = chance; }
+    }
+
     // The game has just made a piece of gear for the spoils: the last one in rewards->gear. Its slots and abilities
     // are drawn again from the monster's tier, then the game names it again from its abilities, as it does at the
     // end of its own function (MsSetWeaponName).
@@ -357,14 +387,23 @@ public unsafe partial class MyModule
         return null;
     }
 
-    // The monster's tier: GearTier in the loot group of its row in MonsterStats.cs, else drawn from its zone's weights.
+    // The monster's tier: GearTier in the loot group of its row in MonsterStats.cs; else, for an elite (elite.cs), the
+    // highest tier its zone drops + 1 (2026-12-04); else drawn from its zone's weights.
     private (int tier, string source) monsterGearTier(Chr* mon)
     {
         Areas       zone = getArea(getFieldName());
         MonsterRow? row  = monsterRow(monsterFile(mon), zone, out MonsterRow? baseRow, out _);
         if ((row?.Loot ?? baseRow?.Loot)?.GearTier is { } own) return (Math.Clamp(own, 0, GearTiers - 1), "MonsterStats.cs");
 
-        int tier = ZoneGearTiers.TryGetValue(zone, out int[]? weights) ? weightedIndex(weights, Random.Shared.NextDouble()) : 0;
+        ZoneGearTiers.TryGetValue(zone, out int[]? weights);
+        if (isElite(mon))
+        {
+            int top = 0; // a zone not listed drops tier 0
+            for (int t = 0; weights != null && t < weights.Length; t++) if (weights[t] > 0) top = t;
+            return (Math.Min(top + 1, GearTiers - 1), $"elite, zone {zone}");
+        }
+
+        int tier = weights != null ? weightedIndex(weights, Random.Shared.NextDouble()) : 0;
         return (Math.Clamp(tier, 0, GearTiers - 1), $"zone {zone}");
     }
 

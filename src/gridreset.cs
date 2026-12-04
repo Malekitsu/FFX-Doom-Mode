@@ -209,9 +209,6 @@ public unsafe partial class MyModule
     {
         if (!_sphereRecordsLoaded) resetSphereRecords();
         _sphereRecordsLoaded = false;
-
-        if (DebugGiveSpheres) debugGiveSpheres();
-        if (DebugGiveGear)    debugGiveGear();    // abilities.cs
     }
 
     // Fahrenheit owns the stream: no flush, no close. It does not truncate an old file, so each list starts with its count.

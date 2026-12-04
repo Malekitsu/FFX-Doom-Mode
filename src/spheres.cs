@@ -151,24 +151,4 @@ public unsafe partial class MyModule
         if (special_role == ClearSphereRole && usable != 0 && statSphereUsedOn(node_idx) == 0) return 0;
         return usable;
     }
-
-    // ---- debug --------------------------------------------------------------------------------------------------
-
-    // Every loaded save gets one more of each sphere the mod allows, to test the rules above. The limited ones
-    // do not count towards their limit. Must be false in a release.
-    private const bool DebugGiveSpheres = true;
-
-    private static void debugGiveSpheres()
-    {
-        if (!gridDataLayoutOk()) return;
-
-        ExcelHeader* items = excelHeader(ItemTable);
-        for (int idx = items->index_first; idx <= items->index_last; idx++)
-        {
-            ushort item = (ushort)(ItemIdBase + idx);
-            if (excelEntry<PCommand>(ItemTable, idx)->command_pdata.sphere_grid_role == NoSphere || RemovedSpheres.Contains(item)) continue;
-            giveBackItem(item, 1);
-        }
-        logger.Info("Debug: one of each sphere added to the inventory");
-    }
 }

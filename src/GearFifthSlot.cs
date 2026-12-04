@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Fahrenheit;
@@ -11,8 +10,7 @@ namespace ffx_doom;
 
 // A 5th ability slot on gear. PROTOTYPE (2026-12-03): the 5th slot shows in the ability popup and in the menus'
 // ability rows, its ability works on the stats (MsSetSaveParam) and in battle (MsSetRamChrParam), monster drops can
-// have it (GearDrops.cs) and Customize fills it once the 4 are full. With FifthSlotProbe the log says which patched
-// function draws which piece.
+// have it (GearDrops.cs) and Customize fills it once the 4 are full.
 //
 // The game's gear entry (Equipment, 0x16 bytes) has room for 4 abilities, and the save has no room for bigger
 // entries. The 5th slot is kept in byte 7 of the entry, which the game never uses (0 in every piece of 200 test
@@ -25,8 +23,6 @@ namespace ffx_doom;
 // 5 slots when it has a 5th slot.
 public unsafe partial class MyModule
 {
-    private const bool FifthSlotProbe = true; // debug: log what the patched places draw. Must be false in a release.
-
     private const byte FifthSlotNone  = 0;
     private const byte FifthSlotEmpty = 0xFF;
     private const byte GearSlotsWithFifth = GearMaxSlots + 1;
@@ -196,52 +192,38 @@ public unsafe partial class MyModule
     }
 
     // The calls above take MsGetSaveWeapon's place: same arguments, the copy of the piece it returns.
-    // Stats and battle run for every character: the probe logs there only the pieces with a 5th slot.
-    private static Equipment* gearFor(uint gear_id, nint ref_name, int view, string place, bool probe_all)
-    {
-        Equipment* gear = FhCall.MsGetSaveWeapon.fnptr!(gear_id, ref_name);
-        if (gear != null && (probe_all || hasFifthSlot(gear))) probe(place, gear);
-        return gearView(gear, view);
-    }
+    private static Equipment* gearFor(uint gear_id, nint ref_name, int view) =>
+        gearView(FhCall.MsGetSaveWeapon.fnptr!(gear_id, ref_name), view);
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static Equipment* gearForStats(uint gear_id, nint ref_name) =>
-        gearFor(gear_id, ref_name, ViewStats, "stats (MsSetSaveParam)", probe_all: false);
+    private static Equipment* gearForStats(uint gear_id, nint ref_name) => gearFor(gear_id, ref_name, ViewStats);
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static Equipment* gearForBattle(uint gear_id, nint ref_name) =>
-        gearFor(gear_id, ref_name, ViewBattle, "battle (MsSetRamChrParam)", probe_all: false);
+    private static Equipment* gearForBattle(uint gear_id, nint ref_name) => gearFor(gear_id, ref_name, ViewBattle);
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static Equipment* gearForPopup(uint gear_id, nint ref_name) =>
-        gearFor(gear_id, ref_name, ViewPopup, "ability popup (0x4F34C0)", probe_all: true);
+    private static Equipment* gearForPopup(uint gear_id, nint ref_name) => gearFor(gear_id, ref_name, ViewPopup);
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static Equipment* gearForList4BD020(uint gear_id, nint ref_name) =>
-        gearFor(gear_id, ref_name, ViewList4BD020, "ability rows (0x4BD020)", probe_all: true);
+    private static Equipment* gearForList4BD020(uint gear_id, nint ref_name) => gearFor(gear_id, ref_name, ViewList4BD020);
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static Equipment* gearForList4D02E0(uint gear_id, nint ref_name) =>
-        gearFor(gear_id, ref_name, ViewList4D02E0, "ability rows (0x4D02E0)", probe_all: true);
+    private static Equipment* gearForList4D02E0(uint gear_id, nint ref_name) => gearFor(gear_id, ref_name, ViewList4D02E0);
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static Equipment* gearForCustomize(uint gear_id, nint ref_name) =>
-        gearFor(gear_id, ref_name, ViewCustomize, "Customize ability rows (0x4D63F0)", probe_all: true);
-
-    // Run for every row of the Customize list: the probe logs there only the pieces with a 5th slot.
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static Equipment* gearForCanCustomize(uint gear_id, nint ref_name) =>
-        gearFor(gear_id, ref_name, ViewCanCustomize, "Customize: can take one more (0x4D5750)", probe_all: false);
+    private static Equipment* gearForCustomize(uint gear_id, nint ref_name) => gearFor(gear_id, ref_name, ViewCustomize);
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static Equipment* gearForRecipes(uint gear_id, nint ref_name) =>
-        gearFor(gear_id, ref_name, ViewRecipes, "Customize recipe list (0x4C2390)", probe_all: true);
+    private static Equipment* gearForCanCustomize(uint gear_id, nint ref_name) => gearFor(gear_id, ref_name, ViewCanCustomize);
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static Equipment* gearForRecipes(uint gear_id, nint ref_name) => gearFor(gear_id, ref_name, ViewRecipes);
 
     // In place of the game's 0x4D5680(piece, ability): with the 4 slots full and an empty 5th, the ability goes in
     // the 5th. The game's function then runs as always: with no empty slot among the 4 it writes nothing, and it
     // ends with the stats of every character (MsSetSaveParamAll), the 5th ability's included.
     // The recipe list checks a new ability against the 4 only (a fixed loop, 0x4C28B7): enough, as the 5th is
-    // filled only after the 4 (drops and Customize fill the slots in order; only DebugGear skips some).
+    // filled only after the 4 (drops and Customize fill the slots in order).
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static void customizeAbility(Equipment* gear, int ability)
     {
@@ -250,11 +232,7 @@ public unsafe partial class MyModule
             bool four_full = true;
             for (int slot = 0; slot < GearMaxSlots; slot++)
                 if (gear->abilities[slot] is 0 or NoAbility) four_full = false; // the game's empty slot: 0 or 0xFF
-            if (four_full)
-            {
-                setFifthAbility(gear, (ushort)ability);
-                probe("Customize apply into the 5th slot (0x4D5680)", gear);
-            }
+            if (four_full) setFifthAbility(gear, (ushort)ability);
         }
         ((delegate* unmanaged[Cdecl]<Equipment*, int, void>)FhUtil.ptr_at<byte>(CustomizeApplyAt))(gear, ability);
     }
@@ -271,46 +249,7 @@ public unsafe partial class MyModule
             return;
         }
 
-        probe("ability rows (0x4D8AA0)", gear);
         float band = FhUtil.get_at<float>(RowStepAt) - FhUtil.get_at<float>(RowHeightAt);
         FhCall.FUN_004d8aa0.chain_from(h_GearAbilityRows).fnptr!(x, y - FhCall.graphicUiRemapY2.fnptr!(band), gearView(gear, ViewRows));
-    }
-
-    // ---- probe ---------------------------------------------------------------------------------------------------
-
-    // The other two places MsGetSaveWeapon reads (gear ids 0xBnnn and 0x7nnn): the battle spoils and a list of 8
-    // not identified yet.
-    private const nint SpoilsGearAt = 0x1F10DDE, OtherGearListAt = 0x1F10F9E;
-    private const int  GearListSize = 8;
-    private const long ProbeQuietMs = 5000; // a piece drawn every frame is logged again only after this
-
-    private static readonly Dictionary<(string, nint), long> probeLogged = new();
-
-    // Called from the game's own calls: an exception here would end the game, so the log is best effort.
-    private static void probe(string place, Equipment* gear)
-    {
-        if (!FifthSlotProbe || gear == null) return;
-        try
-        {
-            long now = Environment.TickCount64;
-            if (probeLogged.TryGetValue((place, (nint)gear), out long last) && now - last < ProbeQuietMs) return;
-            probeLogged[(place, (nint)gear)] = now;
-
-            string fifth = hasFifthSlot(gear) ? $", 5th slot 0x{fifthAbility(gear):X4}" : "";
-            logger.Info($"Fifth slot probe: {place} reads {gearPlace(gear)}: {gear->slot_count} slots{fifth}");
-        }
-        catch { }
-    }
-
-    private static string gearPlace(Equipment* gear)
-    {
-        int  size      = sizeof(Equipment);
-        long inventory = (byte*)gear - (byte*)&Globals.save_data->equipment[0];
-        long spoils    = (byte*)gear - FhUtil.ptr_at<byte>(SpoilsGearAt);
-        long other     = (byte*)gear - FhUtil.ptr_at<byte>(OtherGearListAt);
-        if (inventory >= 0 && inventory < GearInventorySize * size) return $"inventory #{inventory / size}";
-        if (spoils    >= 0 && spoils    < GearListSize * size)      return $"spoils #{spoils / size}";
-        if (other     >= 0 && other     < GearListSize * size)      return $"list 0x7000 #{other / size}";
-        return $"a piece at FFX.exe+0x{(byte*)gear - FhUtil.ptr_at<byte>(0):X}";
     }
 }

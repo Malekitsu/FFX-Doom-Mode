@@ -104,6 +104,19 @@ public unsafe partial class MyModule
     internal static FhCallHandle<d_CommandPrepare> CommandPrepare => new(new FhCallLocation("FFX.exe", 0x38AB20));
     internal static FhCallHandle<d_CommandPay>     CommandPay     => new(new FhCallLocation("FFX.exe", 0x38E5A0));
 
+    // The spoils of one dead monster (one caller, 0x38C952): its two items, each with its own roll, then one piece of
+    // gear if rand % 255 < loot->drop_chance_equipment (BattleRewards_AddGear). overkill picks the overkill item list.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_SpoilsRoll(int killer_id, Chr* mon, ChrLoot* loot, int overkill, int flags);
+
+    internal static FhCallHandle<d_SpoilsRoll> SpoilsRoll => new(new FhCallLocation("FFX.exe", 0x3990D0));
+
+    // The spoils screen's Equipment column (one caller, 0x4BC0E8, every frame); x_offset slides it in.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_SpoilsGearColumn(int x_offset);
+
+    internal static FhCallHandle<d_SpoilsGearColumn> SpoilsGearColumn => new(new FhCallLocation("FFX.exe", 0x4BBED0));
+
     // Each handler calls the rest of its chain with chain_from(<the handler itself>). Fahrenheit finds a hook's
     // place in the chain by the method and its object, not by one particular delegate, and keeps the hook alive.
     private bool applyHooks()
@@ -129,6 +142,8 @@ public unsafe partial class MyModule
             && ActionDelay.hook(this, h_ActionDelay)
             && TurnEnd.hook(this, h_TurnEnd)
             && OthersDelay.hook(this, h_OthersDelay)
+            && SpoilsRoll.hook(this, h_SpoilsRoll)
+            && SpoilsGearColumn.hook(this, h_SpoilsGearColumn)
             && FhCall.BattleRewards_AddGear.hook(this, h_BattleRewardsAddGear)
             && FhCall.FUN_004d8aa0.hook(this, h_GearAbilityRows)
             && CommandMpCheck.hook(this, h_CommandMpCheck)
