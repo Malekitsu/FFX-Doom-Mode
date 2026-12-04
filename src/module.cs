@@ -29,6 +29,8 @@ public unsafe partial class MyModule : FhModule
         checkGearTables();
         if (!applyHooks()) return false;
         patchFifthSlot(); // after the hooks: see GearFifthSlot.cs
+        patchJapaneseVoices();
+        patchBattleMenuSpeed();
         return true;
     }
 }
