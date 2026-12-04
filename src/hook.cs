@@ -94,6 +94,13 @@ public unsafe partial class MyModule
 
     internal static FhCallHandle<d_HasteSlowDelay> HasteSlowDelay => new(new FhCallLocation("FFX.exe", 0x38C150));
 
+    // The start of a battle: sets every fighter's first turn (0x38DED0, see ctb.cs). One caller (0x3840FB, the battle's
+    // setup), so once a battle, after the fighters' statuses are set. mode: how the first turns vary.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_BattleFirstTurns(int mode);
+
+    internal static FhCallHandle<d_BattleFirstTurns> BattleFirstTurns => new(new FhCallLocation("FFX.exe", 0x38DED0));
+
     // A command's MP cost in battle, found in the same FFX.exe on 2026-12-03 (see Blood Magic in NewAbilities.cs).
     // The cost (MsGetCommandMP), or -1 when the fighter's MP can't pay it plus extra_mp or the command can't be used.
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -196,6 +203,7 @@ public unsafe partial class MyModule
             && HitCheck.hook(this, h_HitCheck)
             && CritCheck.hook(this, h_CritCheck)
             && KoClearStatuses.hook(this, h_KoClearStatuses)
+            && BattleFirstTurns.hook(this, h_BattleFirstTurns)
             ;
     }
 }

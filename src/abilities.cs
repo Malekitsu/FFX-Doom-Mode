@@ -19,6 +19,7 @@ namespace ffx_doom;
 //  - Every character has Break HP Limit and Break MP Limit.
 //  - Capture, Auto-Med, Auto-Phoenix, Ribbon, the four Distill, Overdrive -> AP, Double AP and Triple AP are on
 //    no gear and no recipe gives them (their recipes ask for a Master Sphere).
+//  - SOS NulTide, NulFrost, NulShock and NulBlaze give their Nul at the start of every battle, not at low HP.
 // Which abilities can be customized is data: the recipes in efl/.../jppc/battle/kernel/kaizou.bin.
 // The gear the game hands out and the shops sell is data too: weapon.bin and shop_arms.bin in the same folder.
 // The new names and descriptions are in efl/.../new_*/battle/kernel/a_ability.bin, one file per language.
@@ -43,6 +44,14 @@ public unsafe partial class MyModule
         AutoAbilityIds.DISTILL_POWER, AutoAbilityIds.DISTILL_MANA, AutoAbilityIds.DISTILL_SPEED, AutoAbilityIds.DISTILL_ABILITY,
         AutoAbilityIds.OVERDRIVE_TO_AP, AutoAbilityIds.DOUBLE_AP, AutoAbilityIds.TRIPLE_AP,
     ];
+
+    // The game's SOS NulTide, NulFrost, NulShock and NulBlaze (the user's change, 2026-12-04): their Nul no longer comes
+    // at low HP (the SOS status is taken out of their entries, changeAutoAbilities); the character has it from the start
+    // of every battle instead (h_BattleFirstTurns). Names and descriptions: a_ability.bin, make_ability_files.py.
+    private static readonly ushort[] StartNulAbilities =
+        [AutoAbilityIds.SOS_NULTIDE, AutoAbilityIds.SOS_NULFROST, AutoAbilityIds.SOS_NULSHOCK, AutoAbilityIds.SOS_NULBLAZE];
+
+    private const byte NulCharges = 1; // what the Nul spells give (command.bin: the hit it takes away)
 
     // Strength, Magic, Defense and Magic Def +x%: the percent each one adds to the damage dealt, or takes off
     // the damage received. The ids keep the game's numbers.
@@ -99,7 +108,36 @@ public unsafe partial class MyModule
 
         foreach ((ushort removed, ushort fallback) in AbilityFallbacks) *autoAbility(removed) = *autoAbility(fallback);
         foreach ((ushort ability, byte percent) in AbilityPercents)     autoAbility(ability)->stat_inc_amount = percent;
+        foreach (ushort ability in StartNulAbilities)                   autoAbility(ability)->status_auto_temporal = 0;
     }
+
+    // The start of a battle: once the game has set every fighter's first turn, each of the seven characters with one of
+    // StartNulAbilities on their weapon or armor has that Nul, one charge as the spell gives, unless KO'd.
+    public void h_BattleFirstTurns(int mode)
+    {
+        BattleFirstTurns.chain_from(h_BattleFirstTurns).fnptr!(mode);
+        if (Globals.Battle.player_characters == null) return;
+
+        for (int chr_id = 0; chr_id < GridCharacters; chr_id++)
+        {
+            Chr* chr = Globals.Battle.player_characters + chr_id;
+            if (chr->ram.hp <= 0) continue;
+            foreach (ushort ability in StartNulAbilities)
+            {
+                if (!hasEquipped(chr_id, ability)) continue;
+                byte* charges = nulCharges(chr, ability);
+                if (*charges == 0) *charges = NulCharges;
+            }
+        }
+    }
+
+    private static byte* nulCharges(Chr* chr, ushort ability) => ability switch
+    {
+        AutoAbilityIds.SOS_NULTIDE  => &chr->ram.status_suffer_turns_left.nul_tide,
+        AutoAbilityIds.SOS_NULFROST => &chr->ram.status_suffer_turns_left.nul_frost,
+        AutoAbilityIds.SOS_NULSHOCK => &chr->ram.status_suffer_turns_left.nul_shock,
+        _                           => &chr->ram.status_suffer_turns_left.nul_blaze,
+    };
 
     // Break HP Limit and Break MP Limit for everyone: see LimitConstants. Done once, when the mod starts.
     // A constant that is not the game's own means another FFX.exe: nothing is changed then.

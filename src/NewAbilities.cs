@@ -80,6 +80,24 @@ public unsafe partial class MyModule
              + gearAmount(FhCall.MsGetSaveWeapon.fnptr!(ply->arm_inv_idx, 0), effect);
     }
 
+    // Whether a character's weapon or armor has this ability, the 5th slot included; read as equippedAmount does.
+    private static bool hasEquipped(int chr_id, ushort ability)
+    {
+        if (chr_id < 0 || chr_id >= GridCharacters) return false;
+        PlySave* ply = &Globals.save_data->ply_saves[chr_id];
+        return gearHas(FhCall.MsGetSaveWeapon.fnptr!(ply->wpn_inv_idx, 0), ability)
+            || gearHas(FhCall.MsGetSaveWeapon.fnptr!(ply->arm_inv_idx, 0), ability);
+    }
+
+    private static bool gearHas(Equipment* gear, ushort ability)
+    {
+        if (gear == null) return false;
+        int slots = hasFifthSlot(gear) ? GearSlotsWithFifth : GearMaxSlots;
+        for (int slot = 0; slot < slots; slot++)
+            if (gearAbility(gear, slot) == ability) return true;
+        return false;
+    }
+
     private static int gearAmount(Equipment* gear, ModEffect effect)
     {
         if (gear == null) return 0;

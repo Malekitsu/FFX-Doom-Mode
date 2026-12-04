@@ -91,8 +91,13 @@ public unsafe partial class MyModule
     // Cost...) climbs the tiers level by level, and in tiers 5 and 6 only the strongest version is
     // left; a Proof that Unstoppable, Mind Fortitude or Purity covers counts as a weaker version. Tier 6 = tier 5 plus
     // Auto-Haste; tier 6 gives more slots and abilities instead. Each tier is in its own column.
-    // Only Magic +3% is for some characters alone, as in the game's lists. Break Damage Limit, Break HP Limit and Break
-    // MP Limit are left out: everyone has them.
+    // Break Damage Limit, Break HP Limit and Break MP Limit are left out: everyone has them.
+    // Some weapon abilities are for some characters alone (the user's lists, 2026-12-04). Declared before the tables:
+    // static fields are set in the order they are written, and a table would otherwise find these still null.
+    private static readonly int[] StrengthWielders = [PlySaveId.PC_TIDUS, PlySaveId.PC_AURON, PlySaveId.PC_KIMAHRI, PlySaveId.PC_WAKKA, PlySaveId.PC_RIKKU]; // not Yuna, Lulu
+    private static readonly int[] MagicWielders    = [PlySaveId.PC_YUNA, PlySaveId.PC_KIMAHRI, PlySaveId.PC_LULU, PlySaveId.PC_RIKKU];                   // not Tidus, Auron, Wakka
+    private static readonly int[] PiercingWielders = [PlySaveId.PC_AURON, PlySaveId.PC_KIMAHRI];
+
     private static readonly GearAbility[] WeaponAbilities =
     [
         //                                   tiers: 0  1  2  3  4  5  6
@@ -103,7 +108,7 @@ public unsafe partial class MyModule
         new(AutoAbilityIds.MAGIC_COUNTER,          [         3, 4, 5, 6]),
         new(AutoAbilityIds.MAGIC_BOOSTER,          [         3, 4, 5, 6]),
         new(AutoAbilityIds.ALCHEMY,                [      2, 3, 4, 5, 6]),
-        new(AutoAbilityIds.PIERCING,               [0, 1, 2, 3, 4, 5, 6]),
+        new(AutoAbilityIds.PIERCING,               [0, 1, 2, 3, 4, 5, 6], Only: PiercingWielders),
         new(AutoAbilityIds.HALF_MP_COST,           [   1, 2, 3, 4      ]),
         new(AutoAbilityIds.ONE_MP_COST,            [         3, 4, 5, 6]),
         new(AutoAbilityIds.DOUBLE_OVERDRIVE,       [         3, 4, 5, 6]),
@@ -130,19 +135,19 @@ public unsafe partial class MyModule
         new(AutoAbilityIds.DARKTOUCH,              [0, 1, 2, 3         ]),
         new(AutoAbilityIds.SLOWSTRIKE,             [      2, 3, 4, 5, 6]),
         new(AutoAbilityIds.SLOWTOUCH,              [0, 1, 2, 3         ]),
-        new(AutoAbilityIds.STRENGTH_3,             [0, 1, 2               ]),
-        new(AutoAbilityIds.STRENGTH_5,             [   1, 2, 3            ]),
-        new(AutoAbilityIds.STRENGTH_10,            [      2, 3, 4         ]),
-        new(AutoAbilityIds.STRENGTH_20,            [         3, 4, 5      ]),
-        new(AutoAbilityIds.MAGIC_3,                [0, 1, 2               ], Only: [PlySaveId.PC_YUNA, PlySaveId.PC_LULU]),
-        new(AutoAbilityIds.MAGIC_5,                [   1, 2, 3            ]),
-        new(AutoAbilityIds.MAGIC_10,               [      2, 3, 4         ]),
-        new(AutoAbilityIds.MAGIC_20,               [         3, 4, 5      ]),
+        new(AutoAbilityIds.STRENGTH_3,             [0, 1, 2               ], Only: StrengthWielders),
+        new(AutoAbilityIds.STRENGTH_5,             [   1, 2, 3            ], Only: StrengthWielders),
+        new(AutoAbilityIds.STRENGTH_10,            [      2, 3, 4         ], Only: StrengthWielders),
+        new(AutoAbilityIds.STRENGTH_20,            [         3, 4, 5      ], Only: StrengthWielders),
+        new(AutoAbilityIds.MAGIC_3,                [0, 1, 2               ], Only: MagicWielders),
+        new(AutoAbilityIds.MAGIC_5,                [   1, 2, 3            ], Only: MagicWielders),
+        new(AutoAbilityIds.MAGIC_10,               [      2, 3, 4         ], Only: MagicWielders),
+        new(AutoAbilityIds.MAGIC_20,               [         3, 4, 5      ], Only: MagicWielders),
         // The mod's own abilities (NewAbilities.cs).
         new(ModAbilityIds.DRAIN,                   [         3, 4, 5, 6]),
         new(ModAbilityIds.MAGIC_DRAIN,             [         3, 4, 5, 6]),
-        new(ModAbilityIds.STRENGTH_25,             [            4, 5, 6]),
-        new(ModAbilityIds.MAGIC_25,                [            4, 5, 6]),
+        new(ModAbilityIds.STRENGTH_25,             [            4, 5, 6], Only: StrengthWielders),
+        new(ModAbilityIds.MAGIC_25,                [            4, 5, 6], Only: MagicWielders),
         new(ModAbilityIds.AGILITY_5,               [0, 1, 2           ]),
         new(ModAbilityIds.AGILITY_10,              [   1, 2, 3         ]),
         new(ModAbilityIds.AGILITY_15,              [      2, 3, 4      ]),
@@ -158,12 +163,12 @@ public unsafe partial class MyModule
         new(ModAbilityIds.ACCURACY_15,             [      2, 3, 4         ]),
         new(ModAbilityIds.ACCURACY_20,             [         3, 4, 5      ]),
         new(ModAbilityIds.ACCURACY_25,             [            4, 5, 6]),
-        new(ModAbilityIds.ALL_STATS_FLAT_1,        [0, 1                  ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_2,        [0, 1, 2               ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_3,        [   1, 2, 3            ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_4,        [      2, 3, 4         ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_5,        [         3, 4, 5      ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_6,        [            4, 5, 6]),
+        new(ModAbilityIds.ALL_STATS_FLAT_1,        [0, 1, 2               ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_2,        [   1, 2, 3               ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_3,        [      2, 3, 4            ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_4,        [         3, 4, 5         ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_5,        [            4, 5, 6      ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_6,        [               5, 6]),
         new(ModAbilityIds.BLOOD_MAGIC,             [         3, 4, 5, 6]),
         new(ModAbilityIds.TETRASTRIKE,             [            4, 5, 6]),
     ];
@@ -218,10 +223,10 @@ public unsafe partial class MyModule
         new(AutoAbilityIds.SOS_HASTE,              [      2, 3, 4      ]),
         new(AutoAbilityIds.SOS_REGEN,              [   1, 2, 3, 4      ]),
         new(AutoAbilityIds.SOS_REFLECT,            [   1, 2, 3, 4      ]),
-        new(AutoAbilityIds.SOS_NULTIDE,            [0, 1, 2, 3         ]),
-        new(AutoAbilityIds.SOS_NULFROST,           [0, 1, 2, 3         ]),
-        new(AutoAbilityIds.SOS_NULSHOCK,           [0, 1, 2, 3         ]),
-        new(AutoAbilityIds.SOS_NULBLAZE,           [0, 1, 2, 3         ]),
+        new(AutoAbilityIds.SOS_NULTIDE,            [      2, 3, 4      ]), // Nul at the start of a battle (abilities.cs)
+        new(AutoAbilityIds.SOS_NULFROST,           [      2, 3, 4      ]),
+        new(AutoAbilityIds.SOS_NULSHOCK,           [      2, 3, 4      ]),
+        new(AutoAbilityIds.SOS_NULBLAZE,           [      2, 3, 4      ]),
         new(AutoAbilityIds.DEFENSE_3,              [0, 1               ]),
         new(AutoAbilityIds.DEFENSE_5,              [   1, 2            ]),
         new(AutoAbilityIds.DEFENSE_10,             [      2, 3         ]),
@@ -248,11 +253,11 @@ public unsafe partial class MyModule
         new(ModAbilityIds.EVASION_22,              [      2, 3         ]),
         new(ModAbilityIds.EVASION_30,              [         3, 4      ]),
         new(ModAbilityIds.EVASION_40,              [            4, 5, 6]),
-        new(ModAbilityIds.ALL_STATS_FLAT_1,        [0                  ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_2,        [0, 1               ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_3,        [   1, 2            ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_4,        [      2, 3         ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_5,        [         3, 4      ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_1,        [0, 1, 2            ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_2,        [   1, 2            ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_3,        [   1, 2, 3         ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_4,        [      2, 3, 4      ]),
+        new(ModAbilityIds.ALL_STATS_FLAT_5,        [         3, 4, 5   ]),
         new(ModAbilityIds.ALL_STATS_FLAT_6,        [            4, 5, 6]),
         new(ModAbilityIds.DAMAGE_TAKEN_3,          [0, 1               ]),
         new(ModAbilityIds.DAMAGE_TAKEN_6,          [   1, 2            ]),

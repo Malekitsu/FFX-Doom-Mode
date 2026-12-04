@@ -272,11 +272,11 @@ public unsafe partial class MyModule
         (Areas.Besaid,
         [
             new(  9, "Dingo", // also in: Bikanel, BattleSim
-                new() { HP =    190, MP =    10, Overkill =    188, Str =  17, Def =   1, Mag =   1, MDef = 120, Agi =  12, Luck =  15, Eva =   5, Acc =   1 }),
+                new() { HP =    190, MP =    10, Overkill =    190, Str =  17, Def =   1, Mag =   1, MDef = 120, Agi =  12, Luck =  15, Eva =   5, Acc =   1 }),
             new( 16, "Water Flan", // also in: BattleSim
-                new() { HP =    470, MP =    30, Overkill =    473, Str =  10, Def = 120, Mag =  21, MDef =   1, Agi =   6, Luck =  15, Eva =   0, Acc =   1 }),
+                new() { HP =    470, MP =    30, Overkill =    470, Str =  10, Def = 120, Mag =  21, MDef =   1, Agi =   6, Luck =  15, Eva =   0, Acc =   1 }),
             new( 28, "Condor", // also in: BattleSim
-                new() { HP =    140, MP =    15, Overkill =    143, Str =  13, Def =   1, Mag =   1, MDef =   1, Agi =  13, Luck =  15, Eva =  10, Acc =   1 }),
+                new() { HP =    140, MP =    15, Overkill =    140, Str =  16, Def =   1, Mag =   1, MDef =   1, Agi =  13, Luck =  15, Eva =  10, Acc =   1 }),
             new( 44, "Garuda", // also in: MushroomRock, BattleSim
                 new() { HP =   6000, MP =    50, Overkill =    560, Str =  27, Def =   1, Mag =  56, MDef =   1, Agi =  17, Luck =  15, Eva =   0, Acc =   1 }),
             new( 51, "Phlegyas", // no escape; also in: Bevelle, BattleSim
@@ -294,11 +294,11 @@ public unsafe partial class MyModule
             new(230, "Garuda", // no escape; also in: BattleSim
                 new() { HP =   2100, MP =    50, Overkill =   2100, Str =  17, Def =   1, Mag =  14, MDef =   1, Agi =   8, Luck =  15, Eva =   0, Acc =   1 }),
             new(231, "Dingo", // copy of m009; no escape; also in: BattleSim
-                new() { HP =    190, MP =    10, Overkill =    188, Str =  17, Def =   1, Mag =   1, MDef = 120, Agi =  12, Luck =  15, Eva =   5, Acc =   1 }),
+                new() { HP =    190, MP =    10, Overkill =    190, Str =  17, Def =   1, Mag =   1, MDef = 120, Agi =  12, Luck =  15, Eva =   5, Acc =   1 }),
             new(232, "Water Flan", // copy of m016; no escape; also in: BattleSim
                 new() { HP =    480, MP =    30, Overkill =    480, Str =  10, Def = 120, Mag =  21, MDef =   1, Agi =   6, Luck =  15, Eva =   0, Acc =   1 }),
             new(233, "Condor", // copy of m028; no escape; also in: BattleSim
-                new() { HP =    140, MP =    35, Overkill =    143, Str =  14, Def =   1, Mag =   1, MDef =   1, Agi =  13, Luck =  15, Eva =  10, Acc =   1 }),
+                new() { HP =    140, MP =    35, Overkill =    140, Str =  16, Def =   1, Mag =   1, MDef =   1, Agi =  13, Luck =  15, Eva =  10, Acc =   1 }),
             new(334, "Dark Valefor", // no escape
                 new() { HP = 1200000, MP =   999, Overkill =  99999, Str = 186, Def = 120, Mag = 255, MDef = 220, Agi = 126, Luck =  48, Eva =  10, Acc = 255 }),
         ]),
