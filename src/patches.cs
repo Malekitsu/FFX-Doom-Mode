@@ -451,6 +451,7 @@ public unsafe partial class MyModule
     {
         updateElites();
         clearSphereReachesWholeGrid();
+        changeBuffCommands(); // StatBuffs.cs
         changeAutoAbilities();
 
         if (modifyGhyScale && Globals.Battle.monster_characters is not null)
@@ -521,34 +522,6 @@ public unsafe partial class MyModule
                 if ((IntPtr)crt == IntPtr.Zero) continue;
 
                 crt->ram.auto_ability_effects.has_break_damage_limit = true;
-            }
-            for (uint i = 0; i < 8; i++)
-            {
-                Chr* crt = Globals.Battle.player_characters + i;
-                if (crt == null) continue;
-
-                if ((IntPtr)crt == IntPtr.Zero) continue;
-
-                //limit buff duration
-                crt->ram.status_suffer_turns_left.haste = Math.Min(crt->ram.status_suffer_turns_left.haste, (byte)5);
-                crt->ram.status_suffer_turns_left.nul_tide = Math.Min(crt->ram.status_suffer_turns_left.nul_tide, (byte)5);
-                crt->ram.status_suffer_turns_left.nul_shock = Math.Min(crt->ram.status_suffer_turns_left.nul_shock, (byte)5);
-                crt->ram.status_suffer_turns_left.nul_blaze = Math.Min(crt->ram.status_suffer_turns_left.nul_blaze, (byte)5);
-                crt->ram.status_suffer_turns_left.nul_frost = Math.Min(crt->ram.status_suffer_turns_left.nul_frost, (byte)5);
-                crt->ram.status_suffer_turns_left.shell = Math.Min(crt->ram.status_suffer_turns_left.shell, (byte)10);
-                crt->ram.status_suffer_turns_left.protect = Math.Min(crt->ram.status_suffer_turns_left.protect, (byte)10);
-                crt->ram.status_suffer_turns_left.reflect = Math.Min(crt->ram.status_suffer_turns_left.reflect, (byte)10);
-            }
-
-            for (uint i = 0x14; i < 0x14 + 8; i++)
-            {
-                Chr* mon = Globals.Battle.monster_characters + (i - 0x14);
-                if (mon == null) continue;
-
-                if ((IntPtr)mon == IntPtr.Zero) continue;
-
-                //limit slow duration
-                mon->ram.status_suffer_turns_left.slow = Math.Min(mon->ram.status_suffer_turns_left.slow, (byte)3);
             }
 
             // Aeon buffs with null safety
@@ -847,7 +820,18 @@ public void battleEnded()
 
     public uint h_MsCalcDamageCommand(Chr* param_1, Chr* target, PCommand* command, nint dmg_formula, int power, byte target_status__0x606, int targetted_stat, int should_vary, uint* param_9, uint* param_10, int dmg)
     {
-        uint result = MsCalcDamageCommand.chain_from(h_MsCalcDamageCommand).fnptr!(param_1, target, command, dmg_formula, power, target_status__0x606, targetted_stat, should_vary, param_9, param_10, dmg);
+        // StatBuffs.cs: the game's formulas run without Cheer and Focus (their stacks at 0 for this call); the mod's come after.
+        byte attackerCheer = param_1->ram.cheer_stacks, targetCheer = target->ram.cheer_stacks;
+        byte attackerFocus = param_1->ram.focus_stacks, targetFocus = target->ram.focus_stacks;
+        param_1->ram.cheer_stacks = 0; param_1->ram.focus_stacks = 0;
+        target->ram.cheer_stacks  = 0; target->ram.focus_stacks  = 0;
+        uint result;
+        try     { result = MsCalcDamageCommand.chain_from(h_MsCalcDamageCommand).fnptr!(param_1, target, command, dmg_formula, power, target_status__0x606, targetted_stat, should_vary, param_9, param_10, dmg); }
+        finally
+        {
+            param_1->ram.cheer_stacks = attackerCheer; param_1->ram.focus_stacks = attackerFocus;
+            target->ram.cheer_stacks  = targetCheer;   target->ram.focus_stacks  = targetFocus;
+        }
         if (dmg_formula == 13) return result;
 
         if (target->id < 18)
@@ -885,6 +869,7 @@ public void battleEnded()
             }
         }
         result = applyEliteDamage(param_1, result);
+        result = applyStatBuffs(param_1, target, &command->command, result); // StatBuffs.cs
         result = modAbilityDamage(param_1, target, command, targetted_stat, param_9, result); // NewAbilities.cs
         return result;
     }

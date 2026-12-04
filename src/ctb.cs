@@ -15,11 +15,17 @@ namespace ffx_doom;
 // A turn counter of the game holds whole ticks. What rounding leaves out of a fighter's delay is kept and added
 // to their next one, so over a few turns the delay is the exact one and every point of Agility counts.
 // The first turn of a battle and the Delay skills still read the game's table.
+// Haste and Slow change a delay by 1.5 instead of the game's 2, everywhere: every action, the turn list's preview and
+// the first turn of a battle.
 public unsafe partial class MyModule
 {
     private const nint CtbTable   = 0xD2A94C; // ctb_base.bin: CtbBase, one entry per Agility 1..255 (same kind of pointer as ItemTable, gridreset.cs)
     private const int  MaxAgility = 255;
     private const int  MaxDelay   = 255;      // a turn counter is one byte
+
+    // Haste divides a delay by this, Slow multiplies it (the game: 2 and 2). The user's numbers, 2026-12-04.
+    private const float HasteDelayDivisor   = 1.5f;
+    private const float SlowDelayMultiplier = 1.5f;
 
     // The tick for each Agility 0..255, built from the game's table the first time a delay is asked.
     private static float[]? ctbCurve;
@@ -65,21 +71,34 @@ public unsafe partial class MyModule
         return curve;
     }
 
+    private static float hasteSlowDelay(float delay, int haste_turns, int slow_turns)
+    {
+        if (haste_turns != 0) delay /= HasteDelayDivisor;
+        if (slow_turns  != 0) delay *= SlowDelayMultiplier;
+        return delay;
+    }
+
     // The delay of an action for a fighter. The game: tick x rank, halved while Haste lasts (rounded down), doubled
-    // while Slow lasts, limited to one byte. Here the same, with the tick of the line above and one rounding at the end.
+    // while Slow lasts, limited to one byte. Here the tick of the line above, the mod's Haste and Slow and one
+    // rounding at the end.
     public int h_ActionDelay(Chr* chr, int rank, int haste_turns, int slow_turns)
     {
         ctbCurve ??= buildCtbCurve();
         if (ctbCurve == null) return ActionDelay.chain_from(h_ActionDelay).fnptr!(chr, rank, haste_turns, slow_turns);
 
-        float exact = ctbCurve[chr->ram.agility] * Math.Max(rank, 1);
-        if (haste_turns != 0) exact /= 2;
-        if (slow_turns  != 0) exact *= 2;
+        float exact = hasteSlowDelay(ctbCurve[chr->ram.agility] * Math.Max(rank, 1), haste_turns, slow_turns);
 
         float owed  = exact + ctbRemainder.GetValueOrDefault((nint)chr);
         int   delay = Math.Clamp((int)MathF.Floor(owed + 0.5f), 0, MaxDelay);
         if (ctbAssigning > 0) ctbRemainder[(nint)chr] = delay == MaxDelay ? 0 : owed - delay;
         return delay;
+    }
+
+    // Haste and Slow on a delay the game works out itself: the first turn of a battle, and the delay of an action when
+    // h_ActionDelay falls back to the game's. Rounded to the nearest, 0..255.
+    public int h_HasteSlowDelay(Chr* chr, int delay, int haste_turns, int slow_turns)
+    {
+        return Math.Clamp((int)MathF.Floor(hasteSlowDelay(delay, haste_turns, slow_turns) + 0.5f), 0, MaxDelay);
     }
 
     // The end of a fighter's turn: the game takes the turn off its list and adds the delay of the action to the

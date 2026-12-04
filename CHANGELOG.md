@@ -43,6 +43,17 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 - Agility above 170 keeps counting: at 255 you get about a quarter more turns than at 170.
 - The first turn of a battle and the Delay skills work as before.
 
+### Statuses
+
+- Buffs no longer run out after a set number of turns: Haste, Protect, Shell and Reflect last as in the original game, and so does Slow on monsters. Version 1.0 limited Haste to 5 turns, Protect, Shell and Reflect to 10, and Slow on monsters to 3.
+- **Haste** and **Slow** are weaker. Haste divides the wait between turns by 1.5 instead of 2, Slow multiplies it by 1.5 instead of 2. This applies to monsters too, and to the first turn of a battle.
+- White magic buffs are quicker to cast: after Protect, Shell, Reflect or Regen your next turn comes sooner than after an attack (rank 2 instead of 3; an attack is 3).
+- **Cheer**, **Focus**, **Aim**, **Reflex** and **Luck** work on one party member, **Jinx** on one enemy, once. They no longer stack: on someone who already has it, the command misses. A KO no longer removes them.
+  - Cheer: +25% to the physical damage they deal, -20% to the physical damage they take.
+  - Focus: +25% to the magical damage they deal, -20% to the magical damage they take.
+  - Aim: +25 Accuracy. Reflex: +25 Evasion. Each use used to add 10 to the chance to hit, or take 10 off it.
+  - Luck: +15 Luck. Jinx: -15 Luck to an enemy, in full even when its Luck is lower. Each use used to add 1 to the chance to hit and to land a critical hit.
+
 ### Monsters
 
 - **Elite monsters.** In random battles every monster has a 5% chance to be an elite, bigger and dark red. An elite has 4 times the HP, deals 75% more damage and has 50% more Agility. Harmful statuses have 25 points less chance to land on it: 50% becomes 25%. It gives 4 times the AP, and 1.5 times that when you overkill it; the area level caps still apply. It always drops a piece of gear, one tier above the best its area drops (see Weapons and armor). Bosses and story battles never have elites.
@@ -75,7 +86,7 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 
 ### Text
 
-- New names and descriptions for the changed spheres and abilities and for the new abilities, in English, Italian, French, German and Spanish. Japanese, Korean and Chinese keep the original text.
+- New names and descriptions for the changed spheres and abilities and for the new abilities, and new descriptions for Cheer, Focus, Aim, Reflex, Luck and Jinx, in English, Italian, French, German and Spanish. Japanese, Korean and Chinese keep the original text.
 
 ### Fixes
 
