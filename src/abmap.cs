@@ -13,8 +13,8 @@ public static unsafe class SphereGridChange
     // Under the mod's resources folder (src/resources/grid, copied by the Fahrenheit SDK).
     private const string EXPERT_FILE = "sphere-grid-expert.bin";
 
-    private const int  EXPERT_NODE_COUNT = 828;
-    private const uint EXPERT_GRID_TYPE  = 2;   // SaveData.config_grid_type
+    internal const int  EXPERT_NODE_COUNT = 828;
+    internal const uint EXPERT_GRID_TYPE  = 2;   // SaveData.config_grid_type
 
     // One byte per node: the node types the modded Expert grid starts with.
     public static byte* expert_ptr;

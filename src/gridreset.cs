@@ -210,7 +210,36 @@ public unsafe partial class MyModule
         if (!_sphereRecordsLoaded) resetSphereRecords();
         _sphereRecordsLoaded = false;
 
+        if (DebugOverwriteSaveGrid) debugOverwriteSaveGrid();
         applyCharacterBaseStats(newGame: false); // CharacterStats.cs
+    }
+
+    // ---- debug --------------------------------------------------------------------------------------------------
+
+    // Every loaded save on the Expert grid gets the node types of the mod's grid file (abmap.cs), so a change to the
+    // file reaches a game already started. Activations stay: an active node gives what its new type gives. A node a
+    // stat sphere filled (spheres.cs) keeps its type. Must be false in a release.
+    private const bool DebugOverwriteSaveGrid = false;
+
+    private const int SaveGridAt = 0x21EC; // SaveData: the grid, 2 bytes per node (type, activated_by); unnamed in Fahrenheit
+
+    private static void debugOverwriteSaveGrid()
+    {
+        if (Globals.save_data->config_grid_type != SphereGridChange.EXPERT_GRID_TYPE || SphereGridChange.expert_ptr == null) return;
+
+        byte* save_grid = (byte*)Globals.save_data + SaveGridAt;
+        int   changed   = 0;
+        for (int node = 0; node < SphereGridChange.EXPERT_NODE_COUNT; node++)
+        {
+            byte mod_type = SphereGridChange.expert_ptr[node];
+            if (statSphereNodes.ContainsKey((ushort)node) || save_grid[2 * node] == mod_type) continue;
+            save_grid[2 * node] = mod_type;
+            changed++;
+        }
+        if (changed == 0) return;
+
+        FhCall.eiAbmParaGet.fnptr!(); // stats and abilities again from the grid, as the game does after a node changes
+        logger.Info($"Debug: {changed} Sphere Grid nodes of the save set to the mod's grid file");
     }
 
     // Fahrenheit owns the stream: no flush, no close. It does not truncate an old file, so each list starts with its count.
