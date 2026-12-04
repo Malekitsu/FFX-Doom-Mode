@@ -8,12 +8,21 @@
 - The .NET runtime is no longer included. Install the .NET 10 Runtime (x86) and the Visual C++ Redistributable (x86). If one is missing, a message at startup tells you.
 - The mod keeps its own saves, separate from your normal ones. To continue an older game, copy your save files into the mod's save folder.
 
+### Settings
+
+- The mod has a settings file, `settings.ini`, in its folder (`mods\ffx_doom` in the Fahrenheit folder). It is created the first time you start the game with the mod, with every option at its default. Each option is a line ending in `= true` or `= false`. A change applies the next time you start the game. Updates never overwrite the file: they only add their new options at the end.
+- **Japanese Voices** (off by default): Japanese voices and sound effects, with the text in your language. Videos keep their own voices.
+- **Battle Menu Latency Fix** (on by default): the pages of the battle menu respond at once, without their opening wait and slide-in. In the original game each page ignores the buttons for 0.3 to 0.45 seconds after it opens.
+- **Restore Formation After Battle** (on by default): after a battle the party goes back to the formation it had before it. Version 1.0 already did this; now you can turn it off.
+- **Gear Abilities In Loot Screen** (on by default): the loot screen after a battle lists the abilities of each piece of gear under its name.
+
 ### Sphere Grid
 
 - New games always use the Expert Sphere Grid. The game no longer asks you to choose.
-- **Return Sphere** now resets the character who uses it. The character goes back to their starting node with only their starting nodes active, and gets back every sphere level spent and every sphere used on the nodes they lose. It no longer moves a character to another node.
+- **Return Sphere** now resets the character who uses it. The character goes back to their starting node with only their starting nodes active, and gets back every sphere level spent and every sphere used on the nodes they lose. They also lose the abilities of those nodes. It no longer moves a character to another node.
 - **Clear Sphere** now undoes a stat sphere. Use it on any node, anywhere on the grid, that was filled with a Strength, Defense, Magic, Magic Def, Agility, Evasion, Accuracy, Luck, HP or MP Sphere. The node becomes empty again and the sphere returns to your inventory. It no longer works on other nodes.
 - The Bribe node is replaced by a Luck +4 node. This applies to new games.
+- Four Strength +3 nodes on the side paths around Tidus's route are now Strength +2: the ones to the right of Provoke and of Delay Attack, the one just before Slow, and the one on the side path Tidus shares with Auron. This applies to new games.
 - Spent sphere levels are counted up to 255. The game stopped at 101, which also let high-level characters ignore the area level caps.
 
 Saves from an earlier version: the mod remembers which sphere was used on a node only from this version on. A Clear Sphere cannot undo a stat sphere used before, and a reset gives back the standard sphere for nodes activated before.
@@ -34,9 +43,14 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 - Agility above 170 keeps counting: at 255 you get about a quarter more turns than at 170.
 - The first turn of a battle and the Delay skills work as before.
 
+### Monsters
+
+- **Elite monsters.** In random battles every monster has a 5% chance to be an elite, bigger and dark red. An elite has 4 times the HP, deals 75% more damage and has 50% more Agility. Harmful statuses have 25 points less chance to land on it: 50% becomes 25%. It gives 4 times the AP, and 1.5 times that when you overkill it; the area level caps still apply. It always drops a piece of gear, one tier above the best its area drops (see Weapons and armor). Bosses and story battles never have elites.
+- Sinspawn Ammes has 2,400 HP, as in the original game, instead of 3,600.
+
 ### Weapons and armor
 
-- These abilities can no longer be customized: Break Damage Limit, Break HP Limit, Break MP Limit, Evade & Counter, Triple Overdrive, Overdrive → AP, Auto-Med, Auto-Phoenix, Ribbon, Distill Power, Distill Mana, Distill Speed and Distill Ability.
+- These abilities can no longer be customized: Break Damage Limit, Break HP Limit, Break MP Limit, Evade & Counter, Triple Overdrive, Overdrive → AP, Double AP, Triple AP, Auto-Med, Auto-Phoenix, Ribbon, Distill Power, Distill Mana, Distill Speed and Distill Ability.
 - Every character breaks the damage, HP and MP limits without any ability: damage and HP go up to 99,999, MP up to 9,999.
 - Gear that comes with Evade & Counter or Triple Overdrive, such as the Celestial Weapons, has Counterattack or Double Overdrive instead.
 - Counterattack is customized with 1 Clear Sphere. It needed a Friend Sphere.
@@ -45,14 +59,26 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 - Sensor works for the whole party as long as any party member has it equipped, including the ones in reserve.
 - No Encounters only works against weaker enemies: at least one party member must have reached the level cap of the area.
 - The elemental defenses no longer halve, cancel or absorb damage. Ward, Proof and Eater are now **-40%**, **-60%** and **-75%** to the damage of that element, and are named that way (for example Fire -40%). Aeons keep their own elemental defenses.
-- Capture, Auto-Med, Auto-Phoenix, Ribbon and the four Distill abilities are removed from the gear you buy and from monster drops. The Monster Arena still sells its weapons, without Capture.
-- Gear dropped by monsters now comes in **tiers**. Each area has its own chances of each tier, from 0 to 4. The tier decides how many slots and abilities a piece has and which abilities it can get. The abilities no longer depend on the monster, and a monster no longer always gives the same ability. How often monsters drop gear has not changed.
+- Capture, Auto-Med, Auto-Phoenix, Ribbon, the four Distill abilities, Overdrive → AP, Double AP and Triple AP are removed from the gear you buy or find and from monster drops. A piece that had one keeps the slot, empty: for example the Celestial Weapons that had Double AP. Gear you already own keeps them. The Monster Arena still sells its weapons, without Capture.
+- Gear dropped by monsters now comes in **tiers**, from 0 to 6. Each area has its own chances of each tier: tier 0 at the start of the game, up to tier 5 in the last areas. Only elites drop tier 6 (see Monsters). The tier decides how many slots and abilities a piece has and which abilities it can get: the weaker abilities drop early and the stronger ones later, and tiers 5 and 6 only give the strongest version of each ability. Auto-Haste drops only at tier 6. The abilities no longer depend on the monster, and a monster no longer always gives the same ability.
+- Monsters that seldom drop gear (a chance of 16 in 255, about 6%, or less) now drop it twice as often. The others drop it as before.
+- Gear can now have a **5th slot**. Only the best drops have one: 1 piece in 10 at tier 5, 1 in 2 at tier 6. It works like the other four, and Customize fills it once they are full.
+- **New abilities**, found only on gear dropped by monsters: they have no recipe. They add up with each other and with the game's abilities.
+  - Weapons: **Drain** and **Magic Drain** (recover HP equal to 10% of the physical or magical damage dealt), Strength +25%, Magic +25%, Agility +5 to +25, Luck +3 to +15, Accuracy +5 to +25, All Stats +1 to +6 (every stat but HP and MP), **Blood Magic** (MP costs are paid with HP: 20 HP per MP) and **Tetrastrike** (adds all four elements to attacks and skills).
+  - Armor: HP +40%, MP +40%, Defense +25%, Magic Def +25%, Evasion +8 to +40, All Stats +1 to +6, Damage Taken -3% to -15%, **SOS NulAll** (all four Nul spells when HP is low), **Unstoppable** (protects against petrification, slow and sleep), **Mind Fortitude** (confusion, berserk and sleep), **Purity** (zombie, poison, silence and darkness), **Mana Shield** (hits that would not kill take MP before HP: 1 MP per 10 damage) and Elements -75% (fire, ice, lightning and water damage).
+  - With the game in Japanese, Korean or Chinese these abilities do not exist and never drop.
+
+### Boosters
+
+- The booster that keeps the party's HP and MP full is removed.
+- The encounter booster no longer turns random battles off: it switches between normal and double encounters. The other boosters work as before.
 
 ### Text
 
-- New names and descriptions for the changed spheres and abilities in English, Italian, French, German and Spanish. Japanese, Korean and Chinese keep the original text.
+- New names and descriptions for the changed spheres and abilities and for the new abilities, in English, Italian, French, German and Spanish. Japanese, Korean and Chinese keep the original text.
 
 ### Fixes
 
 - Ghost: fixed its HP. A calculation error multiplied it by 0 instead of 0.6.
 - Biran and Yenke Ronso: fixed their HP being set to 0 when the battle started a second time in the same play session.
+- The mod's base stats for the characters (more Defense and Magic Def for everyone; less MP for Yuna, Kimahri and Lulu; more HP and Strength for Kimahri) now apply from the start of a new game and to every save you load. Before, they only took effect after the first battle.

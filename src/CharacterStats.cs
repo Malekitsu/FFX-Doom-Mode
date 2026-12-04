@@ -57,8 +57,14 @@ public unsafe partial class MyModule
             ply->base_evasion       = s.Eva;  ply->base_accuracy      = s.Acc;
         }
 
-        FhCall.MsSetSaveParamAll.fnptr!(); // the final stats from the new bases, the grid and the gear
+        // After a load the game works out the final stats itself, right after this event (eiAbmParaGet, which ends with
+        // MsSetSaveParamAll), from these bases. Not from here: at PostLoadGame the grid totals are still those of the
+        // save loaded before, and MsSetSaveParam adds the totals' abilities to abi_map for good, so the loaded save got
+        // the abilities of the one before (found on 2026-12-04). In a new game the game has already rebuilt the totals
+        // (eiAbmParaGet runs inside MsSetSaveStartGame).
         if (!newGame) return;
+
+        FhCall.MsSetSaveParamAll.fnptr!(); // the final stats from the new bases, the grid and the gear
 
         // A new game starts at full HP and MP, as the game's own values do.
         for (int chr = 0; chr < CharacterBaseStats.Length; chr++)

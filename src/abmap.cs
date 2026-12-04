@@ -34,15 +34,11 @@ public static unsafe class SphereGridChange
     // Called from MyModule.init: the mod folder is only known there (Fahrenheit can be installed anywhere).
     public static void load(DirectoryInfo resources_dir)
     {
-
-        logger.Info("Grid Starting");
         nint temp_expert_ptr = (nint)0;
 
         alloc_file(Path.Combine(resources_dir.FullName, "grid", EXPERT_FILE), ref temp_expert_ptr);
 
         SphereGridChange.expert_ptr = (byte*)temp_expert_ptr;
-
-        logger.Info("Grid over");
     }
 
     public static void change_sphere_grid(byte* save_sphere_grid)
@@ -56,7 +52,6 @@ public static unsafe class SphereGridChange
         // Any other type keeps the game's own grid.
         if (Globals.save_data->config_grid_type != EXPERT_GRID_TYPE) return;
         byte* changed_grid_ptr = expert_ptr;
-        logger.Info("Grid Changed");
         for (int i = 0; i < EXPERT_NODE_COUNT; i++)
         {
             *save_sphere_grid = *changed_grid_ptr;

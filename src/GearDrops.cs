@@ -20,8 +20,8 @@ namespace ffx_doom;
 // landed the killing blow), weapon or armor (50/50), its power.
 public unsafe partial class MyModule
 {
-    // Tiers 0..6: 0 the start of the game, 1..4 the zones that follow, 5 and 6 special loot of strong bosses (no zone
-    // has them: a monster gets one with GearTier = 5 or 6 in MonsterStats.cs).
+    // Tiers 0..6: 0 the start of the game, the higher ones later in the story (ZoneGearTiers). No zone draws tier 6:
+    // only a monster with GearTier = 6 in MonsterStats.cs, or an elite in a zone whose highest tier is 5.
     private const int GearTiers = 7;
 
     // The weights of each tier in each zone: every gear drop draws its tier from its zone's row. In story order.
@@ -66,8 +66,7 @@ public unsafe partial class MyModule
     // come from the same roll: a high roll gives many slots and many abilities, so each weight is the real chance of
     // its number. If a roll would give more abilities than slots, the piece gets one per slot (checkGearTables says so).
     // Tiers 0..4 drafted on 2026-12-03 so that the pieces have as many slots and abilities as the game's drops in the
-    // same zones; tier 5 is a draft of its own: 3 or 4 slots, 2 to 4 abilities. Tier 6, drafted on 2026-12-03,
-    // is the one with the 5th slot: 4 or 5 slots, 3 to 5 abilities.
+    // same zones; tiers 5 and 6 are drafts of their own, the only ones with a 5th slot.
     private static readonly (int[] slots, int[] abilities)[] GearTierShapes =
     [
         //   slots: 1   2   3   4   5     abilities: 0   1   2   3   4   5
@@ -89,7 +88,7 @@ public unsafe partial class MyModule
 
     // Drafted on 2026-12-04 by design, not from the game: the weak abilities drop early, the strong ones late.
     // An ability with stronger versions (Strength +3%..+25%, Ward/Proof/Eater, Touch/Strike, SOS/Auto, Half/One MP
-    // Cost, Double/Triple AP...) climbs the tiers level by level, and in tiers 5 and 6 only the strongest version is
+    // Cost...) climbs the tiers level by level, and in tiers 5 and 6 only the strongest version is
     // left; a Proof that Unstoppable, Mind Fortitude or Purity covers counts as a weaker version. Tier 6 = tier 5 plus
     // Auto-Haste; tier 6 gives more slots and abilities instead. Each tier is in its own column.
     // Only Magic +3% is for some characters alone, as in the game's lists. Break Damage Limit, Break HP Limit and Break

@@ -83,7 +83,6 @@ public unsafe partial class MyModule
 
         _elite[slot] = false;            // the slot may be reused by a new spawn in the same battle
         _eliteScaleRead[slot] = false;
-        if (slot == 0) logger.Info($"ELITE roll: battle trigger {_lastBattleTrigger} (1 = random encounter)");
 
         if (_lastBattleTrigger != BattleTriggerRandom) return;
         if (Random.Shared.NextDouble() >= EliteChance) return;

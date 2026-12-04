@@ -197,37 +197,6 @@ public unsafe partial class MyModule
         };
     }
 
-    private double getAreaMultiplier(Areas area)
-    {
-        return area switch
-        {
-            Areas.Luca => 3,
-            Areas.MiihenHighroad => 3,
-            Areas.MushroomRock => 4,
-            Areas.Moonflow => 4,
-            Areas.ThunderPlains => 4,
-            Areas.MacalaniaForest => 5,
-            Areas.MacalaniaLake => 6,
-            Areas.MacalaniaTemple => 6,
-            Areas.Bikanel => 7,
-            Areas.AlBhedHome => 7,
-            Areas.TestToriyama => 7,
-            Areas.Airship => 7,
-            Areas.Bevelle => 8,
-            Areas.BevelleTemple => 8,
-            Areas.CalmLands => 9,
-            Areas.RemiemTemple => 9,
-            Areas.MtGagazet => 5,
-            Areas.ZanarkandRuins => 5,
-            Areas.ZanarkandDome => 5,
-            Areas.SinBattle => 5,
-            Areas.InsideSin => 5,
-            Areas.OmegaRuins => 5,
-            Areas.BattleSim => 2,
-            _ => 2
-        };
-    }
-
     public uint HMsApUp(int chr_id, Chr* chr, int base_ap, uint param_4)
     {
         if (chr->stat_escape_flag) return param_4;
@@ -265,9 +234,6 @@ public unsafe partial class MyModule
 
         Areas currentArea = getArea(field_name);
         int areaLevel = areaApValues[currentArea];
-        if (HardMode){
-            //areaLevel = (int)(areaLevel * ((HardModeMultiplier - 1) * 0.4f + 1f));
-        }
         if (currentPlySave->joined || areaLevel >= 30)
         {
             Globals.Battle.reward_data->in_battle[chr_id] = true;
@@ -420,11 +386,6 @@ public unsafe partial class MyModule
         logger.Info($"Monster m{file:D3} {row?.Name} in {zone}, {source}. HP {hp0}->{mon->ram.max_hp}, Str {str0}->{mon->ram.strength}, " +
                     $"Mag {mag0}->{mon->ram.magic}, Agi {agi0}->{mon->ram.agility}, Acc {acc0}->{mon->ram.accuracy}");
 
-        //AGILITY FIX TO ACTUALLY WORK
-        //byte tick_speed = MsGetRomCTBcountDelegate(mon->agility);
-        //mon->max_ctb = 2;
-        //mon->ctb = 2;
-
         filterMonsterLoot(mon);
         rollElite(mon, chr_id);
     }
@@ -480,12 +441,6 @@ public unsafe partial class MyModule
                 break;
         }
     }
-
-    //required for agility
-    //public byte MsGetRomCTBcountDelegate(int agility)
-    //    => Marshal.GetDelegateForFunctionPointer<MsGetRomCTBcount>(FhUtil.get_mbase_or_throw() + 0x390A10)(agility);
-
-
 
     private bool modifyGhyScale = false;
     private bool fixRonso = false;
@@ -627,57 +582,18 @@ public unsafe partial class MyModule
             aeon = Globals.Battle.player_characters + 12;
             if (aeon != null && (IntPtr)aeon != IntPtr.Zero)
             {
-                //aeon->status_suffer_turns_left.reflect = 255;
                 aeon->ram.status_suffer_turns_left.regen = 255;
             }
         }
-
-        /*
-        if (Globals.Battle.monster_characters is null && Globals.Battle.player_characters is null && restorePartyFormation == true)
-        {
-            for (int i = 0; i < 10; i++)
-            {
-                Globals.save_data->party_order[i] = partyFormation[i];
-            }
-            restorePartyFormation = false;
-        }
-        */
-
 }
 
 
 public void changeGridNode(int param_1, int node_idx)
 {
-
-    logger.Info("grid");
-    logger.Info(param_1.ToString() + "  " + node_idx.ToString());
-    //if (param_1 >= 5 && param_1 <= 33) param_1 -= 2;
-    //if (param_1 == 35) param_1 -= 1;
-    //if (param_1 == 36) param_1 += 2;
     if (param_1 == 5) param_1 = 3;
     recordNodeChange(node_idx, param_1);
     ChangeNode.chain_from(changeGridNode).fnptr!(param_1, node_idx);
-
-    logger.Info("grid end");
-
 }
-
-public void calcCharStats()
-{
-    logger.Info("before char stats");
-    FhCall.eiAbmParaGet.chain_from(calcCharStats).fnptr!();
-    logger.Info("after char stats");
-}
-
-public void battleStarted(uint param_1, int field_idx, int groud_idc, int formation_idx)
-{
-    logger.Info("before battle start");
-    FhCall.MsBattleExe.chain_from(battleStarted).fnptr!(param_1, field_idx, groud_idc, formation_idx);
-    logger.Info("after battle start");
-}
-
-public Dictionary<int, byte> partyFormation = new Dictionary<int, byte>();
-bool restorePartyFormation = false;
 
 public void battleEnded()
 {
@@ -686,28 +602,15 @@ public void battleEnded()
     if (RestoreFormationOption.On // Settings.cs
         && Globals.Battle.btl->battle_end_type >1 && Globals.Battle.btl->battle_state == 0x21)
     {
-        /*
-        for (int i = 0; i < 10; i++)
-        {
-            partyFormation[i] = Globals.save_data->party_order[i];
-            if (Globals.save_data->party_order[i] != 255) logger.Info("SLOT 10 IS NOT EMPTY!!");
-        }
-        restorePartyFormation = true;
-        */
-
         // Btl 0x1FC5 and 0x1FD3: the battle frontline and backline (the old Fahrenheit called them that); alpha12 leaves them unnamed.
         for (int i = 0; i < 3; i++)
             {
                 Globals.Battle.btl->__0x1FC5[i] = Globals.save_data->party_frontline[i];
-                logger.Info(Globals.Battle.btl->__0x1FC5[i].ToString());
             }
             for (int i = 0; i < 7; i++)
             {
                 Globals.Battle.btl->__0x1FD3[i] = Globals.save_data->party_backline[i];
-                logger.Info(Globals.Battle.btl->__0x1FD3[i].ToString());
-                if (Globals.save_data->party_backline[6] != 255) logger.Info("SLOT 10 IS NOT EMPTY!!");
             }
-            logger.Info("reverted formation");
         }
 
     }
@@ -946,20 +849,6 @@ public void battleEnded()
     {
         uint result = MsCalcDamageCommand.chain_from(h_MsCalcDamageCommand).fnptr!(param_1, target, command, dmg_formula, power, target_status__0x606, targetted_stat, should_vary, param_9, param_10, dmg);
         if (dmg_formula == 13) return result;
-        if (result != 0)
-        {
-            string txt = dmg_formula.ToString() + "   " + power.ToString() + "   " + target_status__0x606.ToString() + "   " + targetted_stat.ToString() + "   " + should_vary.ToString() + "   " + dmg.ToString() + "   " + result.ToString();
-            logger.Info(txt);
-        }
-
-        if (param_1->id >= 18)
-        {
-            // Use helpers for area info
-            Areas currentArea = getArea(getFieldName());
-            double mult = getAreaMultiplier(currentArea);
-            //commented as extra damage is done already by increasing STR/MAG
-            //result = (result * (uint)mult);
-        }
 
         if (target->id < 18)
         {
@@ -997,7 +886,6 @@ public void battleEnded()
         }
         result = applyEliteDamage(param_1, result);
         result = modAbilityDamage(param_1, target, command, targetted_stat, param_9, result); // NewAbilities.cs
-        //logger.Info(result.ToString());
         return result;
     }
 

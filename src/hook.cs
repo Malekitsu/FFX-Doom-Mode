@@ -133,8 +133,6 @@ public unsafe partial class MyModule
             && MsSetRamChr.hook(this, doomMonsters)
             && ChangeSphereGrid.hook(this, SphereGridChange.change_sphere_grid)
             && ChangeNode.hook(this, changeGridNode)
-            && FhCall.eiAbmParaGet.hook(this, calcCharStats)
-            //&& FhCall.MsBattleExe.hook(this, battleStarted)
             && FhCall.FUN_003917d0.hook(this, battleEnded)
             && FhCall.MsSetSaveParam.hook(this, h_MsSetSaveParam)
             && MsCalcDamageCommand.hook(this, h_MsCalcDamageCommand)

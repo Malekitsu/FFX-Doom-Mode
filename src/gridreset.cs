@@ -161,11 +161,55 @@ public unsafe partial class MyModule
         grid->should_update_node = -1;
         AbmapStoreToSave.fnptr!();
         FhCall.eiAbmParaGet.fnptr!();
+        syncGridAbilities(chr_id);   // the game keeps the abilities of the nodes just switched off
         AbmapRefreshMenus.fnptr!();
 
         ushort start_node = FhUtil.get_at<ushort>(StartNodeTable + StartNodeBlock * grid_type + sizeof(ushort) * chr_id);
         logger.Info($"Sphere Grid reset: character {chr_id}, {refunded} S.Lv given back ({ply->slv_available} available), back to node {start_node}; spheres given back: {spheres}");
         return start_node;
+    }
+
+    // ---- abilities of the grid ---------------------------------------------------------------------------------
+
+    // The grid totals eiAbmParaGet rebuilds from the active nodes (SaveData+0x9370), one entry per character:
+    // HP, MP, the eight stats, then the abilities of the character's active nodes, with the bits of PlySave.abi_map.
+    private const nint GridTotalsTable     = 0xD35E00;
+    private const int  GridTotalsSize      = 0x1C;
+    private const int  GridTotalsAbilities = 0x10;
+    private const int  AbilityWords        = 6;       // abi_map: one bit per command 0x3000 + n, 16 to a word
+    private const int  CommandIdBase       = 0x3000;
+
+    // The game only adds the abilities of active nodes to a character's (MsSetSaveParam, FFX.exe 0x38662C:
+    // abi_map |= the totals'), it never takes one away: in the game a node never goes off. A Return Sphere switches
+    // nodes off, so here the abilities a grid node can give are set again from the active nodes alone. The others
+    // (Attack, Item, Overdrives, Ronso Rages...) are not touched; no character starts with a grid ability other than
+    // from its starting nodes (ply_save.bin, checked on 2026-12-04). Needs eiAbmParaGet first: the totals are its result.
+    private static void syncGridAbilities(int chr_id)
+    {
+        if (!gridDataLayoutOk()) return;
+
+        // The abilities any node type of the grid gives (panel.bin).
+        ushort*      mask  = stackalloc ushort[AbilityWords];
+        ExcelHeader* types = excelHeader(NodeTypeTable);
+        for (int idx = types->index_first; idx <= types->index_last; idx++)
+        {
+            SphereGridNodeType* type = excelEntry<SphereGridNodeType>(NodeTypeTable, idx);
+            int bit = type->ability_id - CommandIdBase;
+            if ((type->sphere_effect & SphereTargets.ABILITY) == 0 || bit < 0 || bit >= AbilityWords * 16) continue;
+            mask[bit / 16] |= (ushort)(1 << (bit % 16));
+        }
+
+        PlySave* ply     = &Globals.save_data->ply_saves[chr_id];
+        ushort*  learned = (ushort*)&ply->abi_map;
+        ushort*  active  = (ushort*)(FhUtil.ptr_at<byte>(GridTotalsTable) + GridTotalsSize * chr_id + GridTotalsAbilities);
+        int      removed = 0;
+        for (int w = 0; w < AbilityWords; w++)
+        {
+            ushort kept = (ushort)((learned[w] & ~mask[w]) | active[w]);
+            removed   += System.Numerics.BitOperations.PopCount((uint)(learned[w] & ~kept));
+            learned[w] = kept;
+        }
+        if (removed > 0) logger.Info($"Sphere Grid: character {chr_id} loses {removed} abilities of nodes no longer active");
     }
 
     // One sphere for each node the character lost: the one recorded for it, or the one its type normally takes.
