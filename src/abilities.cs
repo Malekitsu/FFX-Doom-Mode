@@ -132,6 +132,7 @@ public unsafe partial class MyModule
     public void h_BattleFirstTurns(int mode)
     {
         BattleFirstTurns.chain_from(h_BattleFirstTurns).fnptr!(mode);
+        if (PlaytestLog) logPartySnapshot(); // PlaytestLog.cs
         if (Globals.Battle.player_characters == null) return;
 
         for (int chr_id = 0; chr_id < GridCharacters; chr_id++)

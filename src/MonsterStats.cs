@@ -288,11 +288,11 @@ public unsafe partial class MyModule
             new( 70, "Piranha", // variant; base row in CidShip
                 new() { HP =    225, MP =     3, Overkill =    225, Str =  14, Def =   1, Mag =   1, MDef =   1, Agi =   7, Luck =  15, Eva =   0, Acc =   1 }),
             new(112, "Kimahri", // the game names him ???; no escape; also in: BattleSim
-                new() { HP =   1500, MP =    10, Overkill =    300, Str =  14, Def =  15, Mag =  11, MDef =   5, Agi =  18, Luck =  15, Eva =   0, Acc =  12 }),
+                new() { HP =   1500, MP =    10, Overkill =    300, Str =  17, Def =  15, Mag =  11, MDef =   5, Agi =  18, Luck =  15, Eva =   0, Acc =  12 }),
             new(144, "Kimahri Weapon", // in the Kimahri fight; no escape; also in: BattleSim
                 new() { HP =   6975, MP =     1, Overkill =   4649, Str =  10, Def =   1, Mag =   1, MDef =   1, Agi =   1, Luck =   1, Eva =   0, Acc =   1 }),
             new(230, "Garuda", // no escape; also in: BattleSim
-                new() { HP =   2100, MP =    50, Overkill =   2100, Str =  17, Def =   1, Mag =  14, MDef =   1, Agi =   8, Luck =  15, Eva =   0, Acc =   1 }),
+                new() { HP =   2100, MP =    50, Overkill =   2100, Str =  22, Def =   1, Mag =  14, MDef =   1, Agi =   8, Luck =  15, Eva =   0, Acc =   1 }),
             new(231, "Dingo", // copy of m009; no escape; also in: BattleSim
                 new() { HP =    190, MP =    10, Overkill =    190, Str =  17, Def =   1, Mag =   1, MDef = 120, Agi =  12, Luck =  15, Eva =   5, Acc =   1 }),
             new(232, "Water Flan", // copy of m016; no escape; also in: BattleSim
@@ -354,7 +354,7 @@ public unsafe partial class MyModule
             new(156, "Sahagin Chief", // Luca Stadium; no escape; also in: BattleSim
                 new() { HP =    340, MP =     5, Overkill =    340, Str =  19, Def =   1, Mag =   1, MDef =   1, Agi =  10, Luck =   1, Eva =   0, Acc =  35 }),
             new(157, "Garuda", // Luca Stadium; no escape; also in: BattleSim
-                new() { HP =   3600, MP =    10, Overkill =    500, Str =  23, Def =   1, Mag =  20, MDef =   1, Agi =  13, Luck =  15, Eva =   0, Acc =  28 }),
+                new() { HP =   3600, MP =    10, Overkill =    500, Str =  29, Def =   1, Mag =  20, MDef =   1, Agi =  13, Luck =  15, Eva =   0, Acc =  28 }),
         ]),
 
         // === MiihenHighroad ===
@@ -576,7 +576,7 @@ public unsafe partial class MyModule
             new( 45, "Zu", // also in: BattleSim
                 new() { HP =  36000, MP =    50, Overkill =   1432, Str =  56, Def =  20, Mag =  92, MDef =  20, Agi =  34, Luck =  15, Eva =   0, Acc =   2 }),
             new( 46, "Sand Worm", // also in: BattleSim
-                new() { HP =  90000, MP =   100, Overkill =   1432, Str =  46, Def =   5, Mag =  60, MDef =   5, Agi =  14, Luck =  15, Eva =   0, Acc =   2 }),
+                new() { HP =  90000, MP =   100, Overkill =   1432, Str =  46, Def =   5, Mag =  60, MDef =   5, Agi =  18, Luck =  15, Eva =   0, Acc =   2 }),
             new( 62, "Mushussu", // also in: BattleSim
                 new() { HP =   4080, MP =    38, Overkill =   1020, Str =  69, Def =   1, Mag =  86, MDef = 120, Agi =  15, Luck =  15, Eva =   0, Acc =   2 }),
             new( 91, "Mech Guard", // also in: BattleSim
@@ -588,7 +588,7 @@ public unsafe partial class MyModule
             new(211, "???", // variant; base row in Moonflow
                 new() { HP =      2, MP =     1, Overkill =  99999, Str =  18, Def =   1, Mag =   2, MDef =   1, Agi =   2, Luck =  15, Eva =   0, Acc =   2 }),
             new(221, "Sandragora", // no escape; also in: BattleSim
-                new() { HP =  25500, MP =     3, Overkill =   1432, Str =  49, Def =   1, Mag =   2, MDef =   1, Agi =  20, Luck =  15, Eva =   0, Acc =   2 }),
+                new() { HP =  25500, MP =     3, Overkill =   1432, Str =  63, Def =   1, Mag =   2, MDef =   1, Agi =  20, Luck =  15, Eva =   0, Acc =   2 }),
             new(237, "???", // in the Zu fight (m238); no escape; variant; base row in Moonflow
                 new() { HP =      2, MP =     1, Overkill =      1, Str =  18, Def =   1, Mag =   2, MDef =   1, Agi =   2, Luck =  15, Eva =   0, Acc =   2 }),
             new(238, "Zu", // no escape; also in: BattleSim
@@ -684,7 +684,7 @@ public unsafe partial class MyModule
             new(241, "Aqua Flan", // Via Purifico (Yuna); also in: BattleSim
                 new() { HP =   9110, MP =     1, Overkill =   3038, Str =  19, Def = 100, Mag =  62, MDef =   1, Agi =  16, Luck =  15, Eva =   0, Acc =   2 }),
             new(243, "Maze Larva", // Via Purifico (Yuna); also in: BattleSim
-                new() { HP =  10000, MP =  1111, Overkill =   2108, Str =  26, Def =  40, Mag =  67, MDef =  45, Agi =  25, Luck =  15, Eva =   0, Acc =   2 }),
+                new() { HP =  10000, MP =  1111, Overkill =   2108, Str =  26, Def =  40, Mag =  74, MDef =  45, Agi =  25, Luck =  15, Eva =   0, Acc =   2 }),
             new(245, "Cave Iguion", // Via Purifico (Yuna); also in: BattleSim
                 new() { HP =   2475, MP =     1, Overkill =    825, Str =  49, Def =   1, Mag =   2, MDef = 120, Agi =  38, Luck =  15, Eva =   9, Acc =   2 }),
             new(246, "Swamp Mafdet", // Via Purifico (Yuna); also in: BattleSim
@@ -849,7 +849,7 @@ public unsafe partial class MyModule
             new(143, "Mortiorchis", // in the Seymour Flux fight; no escape; also in: BattleSim
                 new() { HP =  12000, MP =   512, Overkill =  36000, Str =  69, Def = 100, Mag =  89, MDef =   1, Agi =  76, Luck =  15, Eva =   0, Acc = 255 }),
             new(190, "Mandragora", // also in: ZanarkandRuins, BattleSim
-                new() { HP =  93000, MP =   120, Overkill =   5384, Str =  59, Def =  12, Mag =  89, MDef =  15, Agi =  26, Luck =  15, Eva =   0, Acc =   3 }),
+                new() { HP =  93000, MP =   120, Overkill =   5384, Str =  59, Def =  12, Mag =  94, MDef =  15, Agi =  28, Luck =  15, Eva =   0, Acc =   3 }),
             new(194, "Grenade", // also in: BattleSim
                 new() { HP =  22500, MP =    63, Overkill =   5384, Str =  45, Def =   1, Mag =  53, MDef = 150, Agi =  34, Luck =  15, Eva =   0, Acc =   3 }),
             new(339, "Dark Anima", // no escape
@@ -870,18 +870,18 @@ public unsafe partial class MyModule
             new( 85, "Behemoth", // variant; base row in MtGagazet
                 new() { HP =  69000, MP =   480, Overkill =   6972, Str =  74, Def =   1, Mag =  82, MDef =   1, Agi =  46, Luck =  15, Eva =   0, Acc =   3 }),
             new(190, "Mandragora", // variant; base row in MtGagazet
-                new() { HP =  93000, MP =   120, Overkill =   5384, Str =  59, Def =  12, Mag =  89, MDef =  15, Agi =  26, Luck =  15, Eva =   0, Acc =   3 }),
+                new() { HP =  93000, MP =   120, Overkill =   5384, Str =  59, Def =  12, Mag = 103, MDef =  15, Agi =  32, Luck =  15, Eva =   0, Acc =   3 }),
         ]),
 
         // === ZanarkandDome ===
         (Areas.ZanarkandDome,
         [
             new( 49, "Defender Z", // also in: OmegaRuins, BattleSim
-                new() { HP = 126900, MP =     1, Overkill =   8848, Str =  77, Def =  70, Mag =  11, MDef =  70, Agi =  24, Luck =  15, Eva =   0, Acc =   2 }),
+                new() { HP = 126900, MP =     1, Overkill =   8848, Str =  77, Def =  70, Mag =  11, MDef =  70, Agi =  25, Luck =  15, Eva =   0, Acc =   2 }),
             new(129, "Spectral Keeper", // no escape; also in: BattleSim
                 new() { HP = 156000, MP =   500, Overkill =   8000, Str =  57, Def = 100, Mag =   2, MDef = 100, Agi =  54, Luck =  15, Eva =   0, Acc =  14 }),
             new(130, "Yunalesca", // no escape; also in: BattleSim
-                new() { HP = 396000, MP =   500, Overkill =  10000, Str =  35, Def =  50, Mag =  67, MDef =  50, Agi =  60, Luck =  20, Eva =   0, Acc =   2 }),
+                new() { HP = 396000, MP =   500, Overkill =  10000, Str =  35, Def =  50, Mag = 110, MDef =  50, Agi =  60, Luck =  20, Eva =   0, Acc =   2 }),
             new(146, "Circle", // in the Spectral Keeper fight; no escape; also in: BattleSim
                 new() { HP =  30000, MP =     1, Overkill =  10000, Str =  16, Def =   1, Mag =   2, MDef =   1, Agi =   2, Luck =   1, Eva =   0, Acc =   2 }),
             new(192, "YAT-97", // also in: BattleSim
@@ -912,7 +912,7 @@ public unsafe partial class MyModule
             new(139, "Sinspawn Genais", // Sin; no escape; also in: BattleSim
                 new() { HP =  60000, MP =   200, Overkill =   2000, Str =  52, Def =  80, Mag =  78, MDef =  50, Agi =  50, Luck =  15, Eva =   0, Acc =   3 }),
             new(140, "Sin", // Sin; no escape; also in: BattleSim
-                new() { HP = 420000, MP =   999, Overkill =  16000, Str =  52, Def =  40, Mag =  67, MDef =  40, Agi =  60, Luck =  15, Eva =   0, Acc =   3 }),
+                new() { HP = 420000, MP =   999, Overkill =  16000, Str =  52, Def =  40, Mag =  69, MDef =  40, Agi =  60, Luck =  15, Eva =   0, Acc =   3 }),
             new(149, "Cid", // in the Evrae and fins fights; no escape; variant; base row in Airship
                 new() { HP =   1230, MP =     1, Overkill =      1, Str =  16, Def =   1, Mag =   2, MDef =   1, Agi =  32, Luck =   1, Eva =   0, Acc =   3 }),
         ]),
@@ -973,7 +973,7 @@ public unsafe partial class MyModule
             new(188, "Varuna", // also in: OmegaRuins, BattleSim
                 new() { HP = 168000, MP =     1, Overkill =  11036, Str =  25, Def =  70, Mag =  84, MDef =  40, Agi =  52, Luck =  15, Eva =   0, Acc =   3 }),
             new(210, "Barbatos", // also in: BattleSim
-                new() { HP = 285000, MP =   480, Overkill =  13560, Str =  65, Def = 100, Mag =  73, MDef =  60, Agi =  56, Luck =  15, Eva =   0, Acc =   3 }),
+                new() { HP = 285000, MP =   480, Overkill =  13560, Str =  71, Def = 100, Mag =  73, MDef =  60, Agi =  56, Luck =  15, Eva =   0, Acc =   3 }),
             new(216, "Exoray", // also in: BattleSim
                 new() { HP =  22200, MP =   300, Overkill =  11100, Str =  16, Def =   1, Mag =  53, MDef =   1, Agi =  28, Luck =  15, Eva =   0, Acc =   3 }),
             new(220, "Wraith", // also in: OmegaRuins, BattleSim
@@ -1006,7 +1006,7 @@ public unsafe partial class MyModule
             new(187, "Adamantoise", // variant; base row in InsideSin
                 new() { HP = 163200, MP =    40, Overkill =  11036, Str =  65, Def =  90, Mag =  69, MDef =  90, Agi =  30, Luck =  15, Eva =   0, Acc =   3 }),
             new(188, "Varuna", // variant; base row in InsideSin
-                new() { HP = 168000, MP =     1, Overkill =  11036, Str =  25, Def =  70, Mag =  84, MDef =  40, Agi =  52, Luck =  15, Eva =   0, Acc =   3 }),
+                new() { HP = 168000, MP =     1, Overkill =  11036, Str =  25, Def =  70, Mag =  94, MDef =  40, Agi =  52, Luck =  15, Eva =   0, Acc =   3 }),
             new(211, "???", // variant; base row in Moonflow
                 new() { HP =      1, MP =     1, Overkill =  99999, Str =  16, Def =   1, Mag =   2, MDef =   1, Agi =   2, Luck =  15, Eva =   0, Acc =   3 }),
             new(218, "Puroboros", // also in: BattleSim
@@ -1016,7 +1016,7 @@ public unsafe partial class MyModule
             new(220, "Wraith", // variant; base row in InsideSin
                 new() { HP =  66665, MP =  3500, Overkill =  13560, Str =  16, Def = 150, Mag =  53, MDef =  50, Agi =  50, Luck =  15, Eva =   0, Acc =   3 }),
             new(224, "Master Tonberry", // also in: BattleSim
-                new() { HP = 144000, MP =     1, Overkill =  13560, Str =  81, Def =  40, Mag = 116, MDef =  40, Agi =  42, Luck =  15, Eva =   0, Acc =   3 }),
+                new() { HP = 144000, MP =     1, Overkill =  13560, Str =  83, Def =  40, Mag = 116, MDef =  40, Agi =  42, Luck =  15, Eva =   0, Acc =   3 }),
             new(239, "Zaurus", // also in: BattleSim
                 new() { HP =  23550, MP =     1, Overkill =  11775, Str =  65, Def =  50, Mag =   2, MDef = 150, Agi =  92, Luck =  15, Eva =  14, Acc =   3 }),
             new(240, "Halma", // also in: BattleSim

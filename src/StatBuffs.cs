@@ -9,6 +9,8 @@ namespace ffx_doom;
 // someone who already has it, the command misses.
 //  - Cheer: +25% to the physical damage they deal, -20% to the physical damage they take.
 //  - Focus: the same for magical damage.
+//    Physical is the damage worked out from Strength, magical the one from Magic: the formula decides, as in the
+//    game, not the command's class (applyStatBuffs).
 //  - Aim: +25 Accuracy. Reflex: +25 Evasion.
 //  - Luck: +15 Luck. Jinx: -15 Luck.
 // The game's: the whole party (Jinx: all enemies), +1 stack per use up to 5 (FFX.exe 0x38D730). Each Cheer or Focus
@@ -23,6 +25,8 @@ namespace ffx_doom;
 public unsafe partial class MyModule
 {
     private const nint CommandTable    = 0xD2A92C;    // command.bin: PCommand (same kind of pointer as ItemTable, gridreset.cs); a row is com_id & 0xFFF
+    private const nint MonMagic1Table  = 0xD2A930;    // monmagic1.bin and monmagic2.bin: the monsters' own commands, Command rows;
+    private const nint MonMagic2Table  = 0xD2A934;    // a row is com_id & 0xFFF (ids 0x4000 and 0x6000 on)
     private const byte OneAllyTargets  = 0b1001_0001; // flags_target: one party member, no switching sides (as Entrust and Auto-Life)
     private const byte OneEnemyTargets = 0b1001_0011; // flags_target: one enemy, no switching sides (as Lancet)
     private const int  BuffDamageDealt = 125;         // % of their kind of damage (Cheer physical, Focus magical) a buffed fighter deals
@@ -65,6 +69,38 @@ public unsafe partial class MyModule
             excelEntry<PCommand>(CommandTable, row)->command.flags_target = targets;
         foreach ((int row, byte rank) in BuffCommandRanks)
             excelEntry<PCommand>(CommandTable, row)->command.ctb_rank = rank;
+    }
+
+    // The damage formulas that work from Strength and from Magic (MsCalcDamageCommand, FFX.exe 0x389BF0).
+    private static readonly int[] StrengthFormulas = [1, 2, 14, 17, 18, 19];
+    private static readonly int[] MagicFormulas    = [3, 4, 15, 20];
+
+    // The monsters' own commands get the class their damage formula says: physical from Strength, magical from Magic
+    // (the user, 2026-12-07). In the game's data many special moves have neither class, and what goes by the class
+    // skipped them: Defend and Sentinel (FFX.exe 0x38A7D0), Power Break and Magic Break on the attacker (0x389290).
+    // Protect and Shell are expected to go by it too; where the game applies them was not found.
+    // A command whose class and formula disagree (Venom: a Magic formula, physical class) takes the formula's.
+    // Only commands that take HP away. command.bin is left alone: its rows are the party's commands, also when a
+    // monster uses one (Jump, Flare). Called every frame, as changeBuffCommands.
+    private static void classMonsterCommands()
+    {
+        foreach (nint table in new[] { MonMagic1Table, MonMagic2Table })
+        {
+            byte*        container = excelTable(table);
+            ExcelHeader* header    = excelHeader(table);
+            if (container == null || header == null || header->element_size != sizeof(Command)) continue;
+
+            Command* command = (Command*)(container + header->data_start);
+            for (int row = 0; row < header->length; row++, command++)
+            {
+                if (!command->damages_hp || command->is_heal || command->power == 0) continue;
+                bool physical = Array.IndexOf(StrengthFormulas, (int)command->dmg_formula) >= 0;
+                bool magical  = Array.IndexOf(MagicFormulas,    (int)command->dmg_formula) >= 0;
+                if (!physical && !magical) continue;
+                command->deals_physical_damage = physical;
+                command->deals_magical_damage  = magical;
+            }
+        }
     }
 
     // A KO keeps the six buffs (the user's rule, 2026-12-04). The game clears every status and every stack in one
@@ -173,17 +209,18 @@ public unsafe partial class MyModule
         finally { attacker->ram.wpn_crit_bonus = gearCrit; stats.restore(); }
     }
 
-    // From h_MsCalcDamageCommand. The kind of damage is the command's: Command.flags_damage bit 0 physical, bit 1
-    // magical. Healing is left alone. The game also asks for damage with no command (a fighter's setup): left alone.
-    // The null check comes before &pcommand->command: taking a field's address through a null pointer throws in C#.
-    private static uint applyStatBuffs(Chr* attacker, Chr* target, PCommand* pcommand, uint result)
+    // From h_MsCalcDamageCommand. The kind of damage is the formula's, as in the game: worked out from Strength it is
+    // physical (Cheer), from Magic magical (Focus); a share of HP or a fixed amount is neither. Until 2026-12-07 it was
+    // the command's class (Command.flags_damage), which overdrives and many special moves do not have: Cheer and
+    // Focus skipped them (found on Kimahri's Jump). Healing is left alone. The game also asks for damage with no
+    // command (a fighter's setup): left alone.
+    private static uint applyStatBuffs(Chr* attacker, Chr* target, PCommand* pcommand, nint dmg_formula, uint result)
     {
         if (result == 0 || result >= 0x80000000 || pcommand == null || attacker == null || target == null) return result;
 
-        Command* command = &pcommand->command;
-        long     damage  = result;
-        if (command->deals_physical_damage) damage = buffedDamage(damage, attacker->ram.cheer_stacks, target->ram.cheer_stacks);
-        if (command->deals_magical_damage)  damage = buffedDamage(damage, attacker->ram.focus_stacks, target->ram.focus_stacks);
+        long damage = result;
+        if      (Array.IndexOf(StrengthFormulas, (int)dmg_formula) >= 0) damage = buffedDamage(damage, attacker->ram.cheer_stacks, target->ram.cheer_stacks);
+        else if (Array.IndexOf(MagicFormulas,    (int)dmg_formula) >= 0) damage = buffedDamage(damage, attacker->ram.focus_stacks, target->ram.focus_stacks);
         return (uint)Math.Min(damage, 0x7FFFFFFFL);
     }
 

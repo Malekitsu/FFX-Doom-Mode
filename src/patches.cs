@@ -458,6 +458,7 @@ public unsafe partial class MyModule
         updateElites();
         clearSphereReachesWholeGrid();
         changeBuffCommands(); // StatBuffs.cs
+        classMonsterCommands();
         changeAutoAbilities();
         keepBrotherhood();    // Brotherhood.cs
 
@@ -883,8 +884,9 @@ public void battleEnded()
             }
         }
         result = applyEliteDamage(param_1, result);
-        result = applyStatBuffs(param_1, target, command, result); // StatBuffs.cs
+        result = applyStatBuffs(param_1, target, command, dmg_formula, result); // StatBuffs.cs
         result = modAbilityDamage(param_1, target, command, targetted_stat, param_9, result); // NewAbilities.cs
+        if (PlaytestLog) logPartyHit(param_1, target, command, (int)dmg_formula, power, targetted_stat, param_9, result); // PlaytestLog.cs
         return result;
     }
 

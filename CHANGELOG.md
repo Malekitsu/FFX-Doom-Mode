@@ -51,6 +51,7 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 - **Cheer**, **Focus**, **Aim**, **Reflex** and **Luck** work on one party member, **Jinx** on one enemy, once. They no longer stack: on someone who already has it, the command misses. A KO no longer removes them.
   - Cheer: +25% to the physical damage they deal, -20% to the physical damage they take.
   - Focus: +25% to the magical damage they deal, -20% to the magical damage they take.
+  - Physical is any damage worked out from Strength, magical any damage worked out from Magic: overdrives and the special moves of bosses count too. Damage that is a share of HP (Demi) is neither.
   - Aim: +25 Accuracy. Reflex: +25 Evasion. Each use used to add 10 to the chance to hit, or take 10 off it.
   - Luck: +15 Luck. Jinx: -15 Luck to an enemy, in full even when its Luck is lower. Each use used to add 1 to the chance to hit and to land a critical hit.
 
@@ -95,6 +96,7 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 
 ### Fixes
 
+- The special moves of monsters and bosses that work from Strength or Magic now count as physical or magical attacks, like their normal ones. Many counted as neither, so the defenses that only work against physical or magical attacks did nothing against them, for example Defend and Sentinel, or Power Break and Magic Break on the monster.
 - Defense and Magic Def of the party now reduce damage by exactly 0.9875 to the power of the stat, as version 1.0 meant. A calculation error took about 9% more off every hit, so monsters now deal about 10% more damage to the party. Armor Break and Mental Break on a party member now take away all of that stat's reduction.
 - Ghost: fixed its HP. A calculation error multiplied it by 0 instead of 0.6.
 - Biran and Yenke Ronso: fixed their HP being set to 0 when the battle started a second time in the same play session.
