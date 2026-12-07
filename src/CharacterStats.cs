@@ -37,6 +37,7 @@ public unsafe partial class MyModule
     public void h_MsSetSaveStartGame()
     {
         FhCall.MsSetSaveStartGame.chain_from(h_MsSetSaveStartGame).fnptr!();
+        forgetBrotherhoodStage(); // Brotherhood.cs
         applyCharacterBaseStats(newGame: true);
     }
 

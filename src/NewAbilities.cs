@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Fahrenheit.FFX;
 using Fahrenheit.FFX.Battle;
+using Fahrenheit.FFX.Ids;
 using FhCall = Fahrenheit.FFX.FhCall;
 
 namespace ffx_doom;
@@ -10,10 +11,11 @@ namespace ffx_doom;
 // (efl/.../new_*/battle/kernel/, made by make_ability_files.py), ids 0x8086 on; drop only, no recipe.
 // Each row has its name, description, its own group (so they all add up, with each other and with the game's)
 // and its number in stat_inc_amount, the same number its texts show. Who runs the effect:
-//  - the game, from the row's own data: Strength, Magic, Defense and Magic Def +25%, HP and MP +40%, SOS NulAll
+//  - the game, from the row's own data: HP and MP +40%, SOS NulAll
 //    (the four SOS Nul in one row), Unstoppable, Mind Fortitude and Purity (several status defences in one row),
 //    Tetrastrike and Elements -75% (the four elemental Strikes / Eaters in one row; -75% is the mod's Eater, abilities.cs);
 //  - the mod, here: flat stats, Drain, Magic Drain, Damage Taken, Mana Shield and Blood Magic (ModAbilityEffects).
+//    The flat stats include the game's own Strength, Magic, Defense and Magic Def +x% (their points: abilities.cs).
 // The numbers live in the file, next to the texts that show them; here only what each ability does.
 // Only the languages whose a_ability.bin the mod ships have the rows (English, Italian, French, German, Spanish);
 // in the others the new abilities never drop and do nothing (abilityLoaded).
@@ -22,11 +24,11 @@ public unsafe partial class MyModule
     private static class ModAbilityIds
     {
         // weapon
-        public const ushort DRAIN = 0x8086, MAGIC_DRAIN = 0x8087, STRENGTH_25 = 0x8088, MAGIC_25 = 0x8089;
+        public const ushort DRAIN = 0x8086, MAGIC_DRAIN = 0x8087, STRENGTH_FLAT_5 = 0x8088, MAGIC_FLAT_10 = 0x8089;
         public const ushort AGILITY_5 = 0x808A, AGILITY_10 = 0x808B, AGILITY_15 = 0x808C, AGILITY_20 = 0x808D, AGILITY_25 = 0x808E;
         public const ushort LUCK_3 = 0x808F, LUCK_6 = 0x8090, LUCK_9 = 0x8091, LUCK_12 = 0x8092, LUCK_15 = 0x8093;
         // armor (Accuracy drops on weapons: GearDrops.cs)
-        public const ushort HP_40 = 0x8094, MP_40 = 0x8095, DEFENSE_25 = 0x8096, MAGIC_DEF_25 = 0x8097;
+        public const ushort HP_40 = 0x8094, MP_40 = 0x8095, DEFENSE_FLAT_20 = 0x8096, MAGIC_DEF_FLAT_20 = 0x8097;
         public const ushort ACCURACY_5 = 0x8098, ACCURACY_10 = 0x8099, ACCURACY_15 = 0x809A, ACCURACY_20 = 0x809B, ACCURACY_25 = 0x809C;
         public const ushort EVASION_8 = 0x809D, EVASION_15 = 0x809E, EVASION_22 = 0x809F, EVASION_30 = 0x80A0, EVASION_40 = 0x80A1;
         // added the same day
@@ -40,14 +42,23 @@ public unsafe partial class MyModule
     }
 
     // What the mod does with an ability's number:
-    //  Agility..AllStats: points added to the stat (AllStats: to the eight stats, not HP and MP);
+    //  Strength..AllStats: points added to the stat (AllStats: to the eight stats, not HP and MP);
     //  Drain, MagicDrain: percent of the physical / magical HP damage dealt, healed;
     //  DamageTaken: percent taken off all HP damage received;
     //  ManaShield: damage one MP absorbs; BloodMagic: HP one MP of cost takes.
-    private enum ModEffect { Agility, Luck, Evasion, Accuracy, AllStats, Drain, MagicDrain, DamageTaken, ManaShield, BloodMagic }
+    private enum ModEffect { Strength, Magic, Defense, MagicDefense, Agility, Luck, Evasion, Accuracy, AllStats, Drain, MagicDrain, DamageTaken, ManaShield, BloodMagic }
 
     private static readonly Dictionary<ushort, ModEffect> ModAbilityEffects = new()
     {
+        // The game's four of each stat (their points: AbilityFlatPoints, abilities.cs) and the mod's fifth.
+        [AutoAbilityIds.STRENGTH_3]  = ModEffect.Strength,     [AutoAbilityIds.STRENGTH_5]  = ModEffect.Strength,     [AutoAbilityIds.STRENGTH_10]  = ModEffect.Strength,
+        [AutoAbilityIds.STRENGTH_20] = ModEffect.Strength,     [ModAbilityIds.STRENGTH_FLAT_5]   = ModEffect.Strength,
+        [AutoAbilityIds.MAGIC_3]     = ModEffect.Magic,        [AutoAbilityIds.MAGIC_5]     = ModEffect.Magic,        [AutoAbilityIds.MAGIC_10]     = ModEffect.Magic,
+        [AutoAbilityIds.MAGIC_20]    = ModEffect.Magic,        [ModAbilityIds.MAGIC_FLAT_10]     = ModEffect.Magic,
+        [AutoAbilityIds.DEFENSE_3]   = ModEffect.Defense,      [AutoAbilityIds.DEFENSE_5]   = ModEffect.Defense,      [AutoAbilityIds.DEFENSE_10]   = ModEffect.Defense,
+        [AutoAbilityIds.DEFENSE_20]  = ModEffect.Defense,      [ModAbilityIds.DEFENSE_FLAT_20]   = ModEffect.Defense,
+        [AutoAbilityIds.MAGIC_DEF_3] = ModEffect.MagicDefense, [AutoAbilityIds.MAGIC_DEF_5] = ModEffect.MagicDefense, [AutoAbilityIds.MAGIC_DEF_10] = ModEffect.MagicDefense,
+        [AutoAbilityIds.MAGIC_DEF_20] = ModEffect.MagicDefense, [ModAbilityIds.MAGIC_DEF_FLAT_20] = ModEffect.MagicDefense,
         [ModAbilityIds.DRAIN]       = ModEffect.Drain,
         [ModAbilityIds.MAGIC_DRAIN] = ModEffect.MagicDrain,
         [ModAbilityIds.AGILITY_5]   = ModEffect.Agility,  [ModAbilityIds.AGILITY_10]  = ModEffect.Agility,  [ModAbilityIds.AGILITY_15]  = ModEffect.Agility,
@@ -124,10 +135,10 @@ public unsafe partial class MyModule
         PlySave* ply = &Globals.save_data->ply_saves[id];
 
         int all = equippedAmount(id, ModEffect.AllStats);
-        ply->strength      = addStat(ply->strength,      all);
-        ply->defense       = addStat(ply->defense,       all);
-        ply->magic         = addStat(ply->magic,         all);
-        ply->magic_defense = addStat(ply->magic_defense, all);
+        ply->strength      = addStat(ply->strength,      all + equippedAmount(id, ModEffect.Strength));
+        ply->defense       = addStat(ply->defense,       all + equippedAmount(id, ModEffect.Defense));
+        ply->magic         = addStat(ply->magic,         all + equippedAmount(id, ModEffect.Magic));
+        ply->magic_defense = addStat(ply->magic_defense, all + equippedAmount(id, ModEffect.MagicDefense));
         ply->agility       = addStat(ply->agility,       all + equippedAmount(id, ModEffect.Agility));
         ply->luck          = addStat(ply->luck,          all + equippedAmount(id, ModEffect.Luck));
         ply->evasion       = addStat(ply->evasion,       all + equippedAmount(id, ModEffect.Evasion));

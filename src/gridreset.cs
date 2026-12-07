@@ -253,6 +253,7 @@ public unsafe partial class MyModule
     {
         if (!_sphereRecordsLoaded) resetSphereRecords();
         _sphereRecordsLoaded = false;
+        forgetBrotherhoodStage(); // Brotherhood.cs
 
         if (DebugOverwriteSaveGrid) debugOverwriteSaveGrid();
         applyCharacterBaseStats(newGame: false); // CharacterStats.cs

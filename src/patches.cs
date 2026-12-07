@@ -459,6 +459,7 @@ public unsafe partial class MyModule
         clearSphereReachesWholeGrid();
         changeBuffCommands(); // StatBuffs.cs
         changeAutoAbilities();
+        keepBrotherhood();    // Brotherhood.cs
 
         if (modifyGhyScale && Globals.Battle.monster_characters is not null)
         {

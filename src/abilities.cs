@@ -11,7 +11,8 @@ namespace ffx_doom;
 // Changes to the auto-abilities of weapons and armor.
 //  - Evade & Counter and Triple Overdrive are out of the game: gear that already has one (found, dropped, celestial)
 //    reads and works as Counterattack and Double Overdrive.
-//  - Strength, Magic, Defense and Magic Def +3%, +5%, +10% give +5%, +10%, +15%; +20% stays.
+//  - Strength, Magic, Defense and Magic Def +x% add points to the stat, not a percent to the damage: Strength +1 to +4,
+//    Magic +2 to +8, Defense and Magic Def +4 to +16.
 //  - One MP Cost takes 75% off the MP cost instead of making it 1.
 //  - Sensor works for everyone while anyone in the party has it, reserves included.
 //  - No Encounters only works where someone in the party has reached the area's level.
@@ -34,6 +35,10 @@ public unsafe partial class MyModule
     {
         [AutoAbilityIds.EVADE_N_COUNTER]  = AutoAbilityIds.COUNTERATTACK,
         [AutoAbilityIds.TRIPLE_OVERDRIVE] = AutoAbilityIds.DOUBLE_OVERDRIVE,
+        // All Stats stops at +4 (the user, 2026-12-07): +5 and +6 no longer drop (GearDrops.cs) and a piece that has one
+        // has +4. Their rows stay in the file: the ids after them must not move.
+        [ModAbilityIds.ALL_STATS_FLAT_5]  = ModAbilityIds.ALL_STATS_FLAT_4,
+        [ModAbilityIds.ALL_STATS_FLAT_6]  = ModAbilityIds.ALL_STATS_FLAT_4,
     };
 
     // Abilities no gear has. Here for what monsters drop (filterGearLoot); the gear tables weapon.bin and
@@ -53,13 +58,17 @@ public unsafe partial class MyModule
 
     private const byte NulCharges = 1; // what the Nul spells give (command.bin: the hit it takes away)
 
-    // Strength, Magic, Defense and Magic Def +x%: the percent each one adds to the damage dealt, or takes off
-    // the damage received. The ids keep the game's numbers.
-    private static readonly Dictionary<ushort, byte> AbilityPercents = new()
+    // Strength, Magic, Defense and Magic Def +x%: the points each one adds to the stat, in place of the game's percent
+    // on the damage dealt or received (the user's numbers, 2026-12-07). The ids keep the game's names: STRENGTH_3 is
+    // Strength +1, STRENGTH_20 is Strength +4. The fifth, strongest one of each stat is a row of the mod, with its
+    // number in its row (ModAbilityIds.*_FLAT_*). Which stat each one raises: ModAbilityEffects (NewAbilities.cs).
+    // The texts show the same numbers: FLAT_STATS in make_ability_files.py.
+    private static readonly Dictionary<ushort, byte> AbilityFlatPoints = new()
     {
-        [AutoAbilityIds.STRENGTH_3]  = 5,  [AutoAbilityIds.MAGIC_3]  = 5,  [AutoAbilityIds.DEFENSE_3]  = 5,  [AutoAbilityIds.MAGIC_DEF_3]  = 5,
-        [AutoAbilityIds.STRENGTH_5]  = 10, [AutoAbilityIds.MAGIC_5]  = 10, [AutoAbilityIds.DEFENSE_5]  = 10, [AutoAbilityIds.MAGIC_DEF_5]  = 10,
-        [AutoAbilityIds.STRENGTH_10] = 15, [AutoAbilityIds.MAGIC_10] = 15, [AutoAbilityIds.DEFENSE_10] = 15, [AutoAbilityIds.MAGIC_DEF_10] = 15,
+        [AutoAbilityIds.STRENGTH_3]  = 1, [AutoAbilityIds.MAGIC_3]  = 2, [AutoAbilityIds.DEFENSE_3]  = 4,  [AutoAbilityIds.MAGIC_DEF_3]  = 4,
+        [AutoAbilityIds.STRENGTH_5]  = 2, [AutoAbilityIds.MAGIC_5]  = 4, [AutoAbilityIds.DEFENSE_5]  = 8,  [AutoAbilityIds.MAGIC_DEF_5]  = 8,
+        [AutoAbilityIds.STRENGTH_10] = 3, [AutoAbilityIds.MAGIC_10] = 6, [AutoAbilityIds.DEFENSE_10] = 12, [AutoAbilityIds.MAGIC_DEF_10] = 12,
+        [AutoAbilityIds.STRENGTH_20] = 4, [AutoAbilityIds.MAGIC_20] = 8, [AutoAbilityIds.DEFENSE_20] = 16, [AutoAbilityIds.MAGIC_DEF_20] = 16,
     };
 
     // One MP Cost: the MP cost is divided by this.
@@ -100,14 +109,21 @@ public unsafe partial class MyModule
     // Written in the table the game has loaded, so it holds for every language and for gear from any source.
     // A removed ability gets the whole entry of its fallback: name, description, effect and customization group.
     // Called every frame because the game can load its tables again, and before the game works out a character's
-    // stats (h_MsSetSaveParam), which is where it adds up the +x% of the equipped gear.
+    // stats (h_MsSetSaveParam), which is where it adds up the +x% of the equipped gear (none any more for Strength,
+    // Magic, Defense and Magic Def: their percent flags are cleared here).
     private static void changeAutoAbilities()
     {
         ExcelHeader* header = excelHeader(AbilityTable);
         if (header == null || sizeof(AutoAbility) != header->element_size) return;
 
-        foreach ((ushort removed, ushort fallback) in AbilityFallbacks) *autoAbility(removed) = *autoAbility(fallback);
-        foreach ((ushort ability, byte percent) in AbilityPercents)     autoAbility(ability)->stat_inc_amount = percent;
+        foreach ((ushort removed, ushort fallback) in AbilityFallbacks)
+            if (abilityLoaded(removed) && abilityLoaded(fallback)) *autoAbility(removed) = *autoAbility(fallback);
+        foreach ((ushort ability, byte points) in AbilityFlatPoints)
+        {
+            AutoAbility* row = autoAbility(ability);
+            row->stat_inc_amount = points;
+            row->stat_inc_flags  = StatIncreaseFlags.NONE; // no percent from the game: the mod adds the points (addFlatStats)
+        }
         foreach (ushort ability in StartNulAbilities)                   autoAbility(ability)->status_auto_temporal = 0;
     }
 

@@ -87,7 +87,7 @@ public unsafe partial class MyModule
     private sealed record GearAbility(ushort Id, int[] Tiers, int[]? Only = null);
 
     // Drafted on 2026-12-04 by design, not from the game: the weak abilities drop early, the strong ones late.
-    // An ability with stronger versions (Strength +3%..+25%, Ward/Proof/Eater, Touch/Strike, SOS/Auto, Half/One MP
+    // An ability with stronger versions (Strength +1..+5, Ward/Proof/Eater, Touch/Strike, SOS/Auto, Half/One MP
     // Cost...) climbs the tiers level by level, and in tiers 5 and 6 only the strongest version is
     // left; a Proof that Unstoppable, Mind Fortitude or Purity covers counts as a weaker version. Tier 6 = tier 5 plus
     // Auto-Haste; tier 6 gives more slots and abilities instead. Each tier is in its own column.
@@ -146,8 +146,8 @@ public unsafe partial class MyModule
         // The mod's own abilities (NewAbilities.cs).
         new(ModAbilityIds.DRAIN,                   [         3, 4, 5, 6]),
         new(ModAbilityIds.MAGIC_DRAIN,             [         3, 4, 5, 6]),
-        new(ModAbilityIds.STRENGTH_25,             [            4, 5, 6], Only: StrengthWielders),
-        new(ModAbilityIds.MAGIC_25,                [            4, 5, 6], Only: MagicWielders),
+        new(ModAbilityIds.STRENGTH_FLAT_5,         [            4, 5, 6], Only: StrengthWielders),
+        new(ModAbilityIds.MAGIC_FLAT_10,           [            4, 5, 6], Only: MagicWielders),
         new(ModAbilityIds.AGILITY_5,               [0, 1, 2           ]),
         new(ModAbilityIds.AGILITY_10,              [   1, 2, 3         ]),
         new(ModAbilityIds.AGILITY_15,              [      2, 3, 4      ]),
@@ -166,9 +166,7 @@ public unsafe partial class MyModule
         new(ModAbilityIds.ALL_STATS_FLAT_1,        [0, 1, 2            ]),
         new(ModAbilityIds.ALL_STATS_FLAT_2,        [   1, 2, 3         ]),
         new(ModAbilityIds.ALL_STATS_FLAT_3,        [      2, 3, 4      ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_4,        [         3, 4, 5   ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_5,        [            4, 5, 6]),
-        new(ModAbilityIds.ALL_STATS_FLAT_6,        [               5, 6]),
+        new(ModAbilityIds.ALL_STATS_FLAT_4,        [         3, 4, 5, 6]),
         new(ModAbilityIds.BLOOD_MAGIC,             [         3, 4, 5, 6]),
         new(ModAbilityIds.TETRASTRIKE,             [            4, 5, 6]),
     ];
@@ -246,8 +244,8 @@ public unsafe partial class MyModule
         // The mod's own abilities (NewAbilities.cs).
         new(ModAbilityIds.HP_40,                   [            4, 5, 6]),
         new(ModAbilityIds.MP_40,                   [            4, 5, 6]),
-        new(ModAbilityIds.DEFENSE_25,              [            4, 5, 6]),
-        new(ModAbilityIds.MAGIC_DEF_25,            [            4, 5, 6]),
+        new(ModAbilityIds.DEFENSE_FLAT_20,         [            4, 5, 6]),
+        new(ModAbilityIds.MAGIC_DEF_FLAT_20,       [            4, 5, 6]),
         new(ModAbilityIds.EVASION_8,               [0, 1               ]),
         new(ModAbilityIds.EVASION_15,              [   1, 2            ]),
         new(ModAbilityIds.EVASION_22,              [      2, 3         ]),
@@ -256,9 +254,7 @@ public unsafe partial class MyModule
         new(ModAbilityIds.ALL_STATS_FLAT_1,        [0, 1, 2            ]),
         new(ModAbilityIds.ALL_STATS_FLAT_2,        [   1, 2, 3         ]),
         new(ModAbilityIds.ALL_STATS_FLAT_3,        [      2, 3, 4      ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_4,        [         3, 4, 5   ]),
-        new(ModAbilityIds.ALL_STATS_FLAT_5,        [            4, 5, 6]),
-        new(ModAbilityIds.ALL_STATS_FLAT_6,        [               5, 6]),
+        new(ModAbilityIds.ALL_STATS_FLAT_4,        [         3, 4, 5, 6]),
         new(ModAbilityIds.DAMAGE_TAKEN_3,          [0, 1               ]),
         new(ModAbilityIds.DAMAGE_TAKEN_6,          [   1, 2            ]),
         new(ModAbilityIds.DAMAGE_TAKEN_9,          [      2, 3         ]),
@@ -337,6 +333,8 @@ public unsafe partial class MyModule
     // of the same kind or the next battle, finds the game's value). An elite's spoils have their own roll (elite.cs).
     public void h_SpoilsRoll(int killer_id, Chr* mon, ChrLoot* loot, int overkill, int flags)
     {
+        brotherhoodBossDefeated(mon); // Brotherhood.cs: the death of a main boss upgrades it
+
         if (loot != null && isElite(mon))
         {
             eliteSpoilsRoll(killer_id, mon, loot, overkill, flags);
