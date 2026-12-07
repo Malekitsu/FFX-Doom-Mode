@@ -13,7 +13,8 @@ namespace ffx_doom;
 // GearTier of its loot group in MonsterStats.cs; an elite (elite.cs) drops its zone's highest tier + 1. The tier decides how many slots (up to 5: the 5th is in
 // GearFifthSlot.cs) and abilities a piece has (GearTierShapes) and which abilities it can draw (WeaponAbilities,
 // ArmorAbilities): the abilities no longer come from the monster's own lists
-// (ChrLoot.equipment_loot), and no ability is always there any more.
+// (ChrLoot.equipment_loot), and no ability is always there any more, except Piercing on Auron's and Kimahri's weapons
+// up to PiercingExtraTopTier.
 // The chance that gear drops at all is the game's ChrLoot.drop_chance_equipment, times GearDropChanceMultiplier when
 // it is at most GearDropLowChance.
 // The rest stays the game's (FFX.exe 0x398C10): who gets it (1 chance per party member, 3 more for the one who
@@ -98,6 +99,10 @@ public unsafe partial class MyModule
     private static readonly int[] MagicWielders    = [PlySaveId.PC_YUNA, PlySaveId.PC_KIMAHRI, PlySaveId.PC_LULU, PlySaveId.PC_RIKKU];                   // not Tidus, Auron, Wakka
     private static readonly int[] PiercingWielders = [PlySaveId.PC_AURON, PlySaveId.PC_KIMAHRI];
 
+    // A weapon for Auron or Kimahri up to this tier always has Piercing, on top of what its tier gives: one more slot
+    // and Piercing in it (the user, 2026-12-07). Above this tier Piercing is one of the abilities drawn.
+    private const int PiercingExtraTopTier = 4;
+
     private static readonly GearAbility[] WeaponAbilities =
     [
         //                                   tiers: 0  1  2  3  4  5  6
@@ -108,7 +113,7 @@ public unsafe partial class MyModule
         new(AutoAbilityIds.MAGIC_COUNTER,          [         3, 4, 5, 6]),
         new(AutoAbilityIds.MAGIC_BOOSTER,          [         3, 4, 5, 6]),
         new(AutoAbilityIds.ALCHEMY,                [      2, 3, 4, 5, 6]),
-        new(AutoAbilityIds.PIERCING,               [0, 1, 2, 3, 4, 5, 6], Only: PiercingWielders),
+        new(AutoAbilityIds.PIERCING,               [               5, 6], Only: PiercingWielders), // below: always there, see PiercingExtraTopTier
         new(AutoAbilityIds.HALF_MP_COST,           [   1, 2, 3, 4      ]),
         new(AutoAbilityIds.ONE_MP_COST,            [         3, 4, 5, 6]),
         new(AutoAbilityIds.DOUBLE_OVERDRIVE,       [         3, 4, 5, 6]),
@@ -417,6 +422,14 @@ public unsafe partial class MyModule
         int    slots  = 1 + Math.Max(weightedIndex(slot_weights, roll), 0);
         int    wanted = Math.Min(Math.Max(weightedIndex(ability_weights, roll), 0), slots);
 
+        // Piercing on top of the roll, with a slot of its own: see PiercingExtraTopTier.
+        bool piercing = gear->is_weapon && tier <= PiercingExtraTopTier && Array.IndexOf(PiercingWielders, (int)gear->owner) >= 0;
+        if (piercing)
+        {
+            slots  = Math.Min(slots + 1, GearSlotsWithFifth);
+            wanted = Math.Min(wanted + 1, slots);
+        }
+
         // The game's 4 slots, then the 5th; all empty until drawn.
         gear->slot_count = (byte)Math.Min(slots, GearMaxSlots);
         gear->__0x7      = slots > GearMaxSlots ? FifthSlotEmpty : FifthSlotNone;
@@ -426,6 +439,7 @@ public unsafe partial class MyModule
         GearAbility[] pool    = gear->is_armor ? ArmorAbilities : WeaponAbilities;
         int[]         weights = new int[pool.Length];
         int           count   = 0;
+        if (piercing) setGearAbility(gear, count++, AutoAbilityIds.PIERCING);
         while (count < wanted)
         {
             for (int i = 0; i < pool.Length; i++) weights[i] = gearCanHave(pool[i], tier, gear, count) ? 1 : 0;
