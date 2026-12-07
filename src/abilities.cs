@@ -186,6 +186,8 @@ public unsafe partial class MyModule
     // For the seven characters the game's half, none and absorbed become WardReduction, ProofReduction and EaterReduction.
     // Which of them applies (several elements, a weakness first) stays the game's decision: it is asked with a
     // known amount, which changes nothing in the game.
+    // Several defences against one element (Fire -40% with Elements -75%) never add up: the game takes the strongest
+    // (absorbed, then none, then half: FFX.exe 0x38A360), so only the highest reduction counts (the user's rule, 2026-12-07).
     private const int ElementProbe = 1000;
 
     public int h_ElementalDamage(Chr* target, Command* command, int elements, int damage)

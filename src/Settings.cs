@@ -21,7 +21,7 @@ public unsafe partial class MyModule
     }
 
     private static readonly Option JapaneseVoicesOption = new("Japanese Voices", false,
-        "Japanese voices and sound effects, with the text in your language. Videos keep their own voices.");
+        "Japanese voices and sound effects, in the game and in the videos, with the text in your language.");
     private static readonly Option BattleMenuLatencyFix = new("Battle Menu Latency Fix", true,
         "Battle menu pages respond at once, without their opening wait and slide-in.");
     private static readonly Option RestoreFormationOption = new("Restore Formation After Battle", true,

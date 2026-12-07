@@ -11,7 +11,7 @@
 ### Settings
 
 - The mod has a settings file, `settings.ini`, in its folder (`mods\ffx_doom` in the Fahrenheit folder). It is created the first time you start the game with the mod, with every option at its default. Each option is a line ending in `= true` or `= false`. A change applies the next time you start the game. Updates never overwrite the file: they only add their new options at the end.
-- **Japanese Voices** (off by default): Japanese voices and sound effects, with the text in your language. Videos keep their own voices.
+- **Japanese Voices** (off by default): Japanese voices and sound effects, in the game and in the videos, with the text in your language.
 - **Battle Menu Latency Fix** (on by default): the pages of the battle menu respond at once, without their opening wait and slide-in. In the original game each page ignores the buttons for 0.3 to 0.45 seconds after it opens.
 - **Restore Formation After Battle** (on by default): after a battle the party goes back to the formation it had before it. Version 1.0 already did this; now you can turn it off.
 - **Gear Abilities In Loot Screen** (on by default): the loot screen after a battle lists the abilities of each piece of gear under its name.
@@ -58,18 +58,20 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 
 - **Elite monsters.** In random battles every monster has a 5% chance to be an elite, bigger and dark red. An elite has 4 times the HP, deals 75% more damage and has 50% more Agility. Harmful statuses have 25 points less chance to land on it: 50% becomes 25%. It gives 4 times the AP, and 1.5 times that when you overkill it; the area level caps still apply. It always drops a piece of gear, one tier above the best its area drops (see Weapons and armor). Bosses and story battles never have elites.
 - Sinspawn Ammes has 2,400 HP, as in the original game, instead of 3,600.
+- Every monster has at least 10 Luck. Some had 1, among them Sinscales, Sahagins, Magic Urns, Oblitzerator, the Magus Sisters, Nemesis and Yu Yevon: the party now hits and lands critical hits on them a little less often, and they hit a little more often.
 
 ### Weapons and armor
 
 - These abilities can no longer be customized: Break Damage Limit, Break HP Limit, Break MP Limit, Evade & Counter, Triple Overdrive, Overdrive → AP, Double AP, Triple AP, Auto-Med, Auto-Phoenix, Ribbon, Distill Power, Distill Mana, Distill Speed and Distill Ability.
 - Every character breaks the damage, HP and MP limits without any ability: damage and HP go up to 99,999, MP up to 9,999.
+- Critical hits no longer depend on gear. With Attack and the physical skills the party's chance is a fixed 5% plus the difference in Luck, as before. It used to be the weapon's bonus plus the armor's: 3% each on almost every piece, more on some dropped ones. Monsters, Overdrives and the other skills with a bonus of their own are unchanged.
 - Gear that comes with Evade & Counter or Triple Overdrive, such as the Celestial Weapons, has Counterattack or Double Overdrive instead.
 - Counterattack is customized with 1 Clear Sphere. It needed a Friend Sphere.
 - Strength +3%, +5% and +10% now give +5%, +10% and +15%. The same goes for Magic, Defense and Magic Def. +20% is unchanged. Gear you already own gets the new values.
 - One MP Cost becomes **Quarter MP Cost**: commands cost a quarter of their MP, rounded up, instead of 1 MP.
 - Sensor works for the whole party as long as any party member has it equipped, including the ones in reserve.
 - No Encounters only works against weaker enemies: at least one party member must have reached the level cap of the area.
-- The elemental defenses no longer halve, cancel or absorb damage. Ward, Proof and Eater are now **-40%**, **-60%** and **-75%** to the damage of that element, and are named that way (for example Fire -40%). Aeons keep their own elemental defenses.
+- The elemental defenses no longer halve, cancel or absorb damage. Ward, Proof and Eater are now **-40%**, **-60%** and **-75%** to the damage of that element, and are named that way (for example Fire -40%). Aeons keep their own elemental defenses. A character with more than one defense against the same element (for example Fire -40% and Elements -75%) only gets the strongest: they do not add up.
 - Capture, Auto-Med, Auto-Phoenix, Ribbon, the four Distill abilities, Overdrive → AP, Double AP and Triple AP are removed from the gear you buy or find and from monster drops. A piece that had one keeps the slot, empty: for example the Celestial Weapons that had Double AP. Gear you already own keeps them. The Monster Arena still sells its weapons, without Capture.
 - Gear dropped by monsters now comes in **tiers**, from 0 to 6. Each area has its own chances of each tier: tier 0 at the start of the game, up to tier 5 in the last areas. Only elites drop tier 6 (see Monsters). The tier decides how many slots and abilities a piece has and which abilities it can get: the weaker abilities drop early and the stronger ones later, and tiers 5 and 6 only give the strongest version of each ability. Auto-Haste drops only at tier 6. The abilities no longer depend on the monster, and a monster no longer always gives the same ability.
 - Monsters that seldom drop gear (a chance of 16 in 255, about 6%, or less) now drop it twice as often. The others drop it as before.
@@ -92,6 +94,7 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 
 ### Fixes
 
+- Defense and Magic Def of the party now reduce damage by exactly 0.9875 to the power of the stat, as version 1.0 meant. A calculation error took about 9% more off every hit, so monsters now deal about 10% more damage to the party. Armor Break and Mental Break on a party member now take away all of that stat's reduction.
 - Ghost: fixed its HP. A calculation error multiplied it by 0 instead of 0.6.
 - Biran and Yenke Ronso: fixed their HP being set to 0 when the battle started a second time in the same play session.
 - The mod's base stats for the characters (more Defense and Magic Def for everyone; less MP for Yuna, Kimahri and Lulu; more HP and Strength for Kimahri) now apply from the start of a new game and to every save you load. Before, they only took effect after the first battle.

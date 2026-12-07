@@ -348,6 +348,10 @@ public unsafe partial class MyModule
     // CORE HOOKS - Monster Modifications
     // =============================================================================
 
+    // No monster has less Luck than this (the user's rule, 2026-12-05), whatever its row in MonsterStats.cs or the
+    // game's file says (86 rows have 1). Luck only counts in the chances to hit and to crit, both ways (StatBuffs.cs).
+    private const byte MinMonsterLuck = 10;
+
     public void doomMonsters(nint param_1, uint chr_id)
     {
         // Invoke original function if available
@@ -381,6 +385,8 @@ public unsafe partial class MyModule
             mon->ram.agility  = (byte)Math.Clamp((int)Math.Round(mon->ram.agility * (1 + (hardMult / 10))), 0, 255);
             mon->ram.accuracy = (byte)Math.Clamp((int)Math.Round(mon->ram.accuracy * (1 + (hardMult - 1) / 5)), 0, 255);
         }
+
+        if (mon->ram.luck < MinMonsterLuck) mon->ram.luck = MinMonsterLuck;
 
         string source = row == null ? "not in MonsterStats.cs: the game's stats" : zoneRow ? "its row for the zone" : "its base row: no row for the zone";
         logger.Info($"Monster m{file:D3} {row?.Name} in {zone}, {source}. HP {hp0}->{mon->ram.max_hp}, Str {str0}->{mon->ram.strength}, " +
@@ -831,6 +837,10 @@ public void battleEnded()
             param_1->ram.cheer_stacks = 0; param_1->ram.focus_stacks = 0;
             target->ram.cheer_stacks  = 0; target->ram.focus_stacks  = 0;
         }
+        // The party's Defense / Magic Def: the game's formula runs with it at 0, the mod's reduction comes after.
+        byte* defenseStat = fighters ? partyDefenseStat(target, dmg_formula) : null;
+        byte  defense     = defenseStat != null ? *defenseStat : (byte)0;
+        if (defenseStat != null) *defenseStat = 0;
         uint result;
         try     { result = MsCalcDamageCommand.chain_from(h_MsCalcDamageCommand).fnptr!(param_1, target, command, dmg_formula, power, target_status__0x606, targetted_stat, should_vary, param_9, param_10, dmg); }
         finally
@@ -840,26 +850,20 @@ public void battleEnded()
                 param_1->ram.cheer_stacks = attackerCheer; param_1->ram.focus_stacks = attackerFocus;
                 target->ram.cheer_stacks  = targetCheer;   target->ram.focus_stacks  = targetFocus;
             }
+            if (defenseStat != null) *defenseStat = defense;
         }
         if (dmg_formula == 13) return result;
 
+        if (defenseStat != null)
+        {
+            int   used    = defenseInUse(defense, dmg_formula, command, target_status__0x606);
+            uint* written = dmg_formula == PhysicalFormula ? param_9 : param_10;
+            if (written != null) *written = (uint)used; // what the game would have written there
+            result = unchecked((uint)(int)Math.Round(unchecked((int)result) * NewDefFormulaReduction(used))); // a heal comes negative
+        }
+
         if (target->id < 18)
         {
-
-            if (dmg_formula == 1)
-            {
-                int def = target->ram.defense;
-                float oldDef = OldDefFormulaReduction(def);
-                float newDef = NewDefFormulaReduction(def);
-                result = (uint)Math.Round(result / oldDef * newDef);
-            }
-            if (dmg_formula == 3)
-            {
-                int def = target->ram.magic_defense;
-                float oldDef = OldDefFormulaReduction(def);
-                float newDef = NewDefFormulaReduction(def);
-                result = (uint)Math.Round(result / oldDef * newDef);
-            }
             if (dmg_formula == 7 && result > 4000000000 && power==8)
             {
                 float mag = (float)param_1->ram.magic;
@@ -883,11 +887,25 @@ public void battleEnded()
         return result;
     }
 
-    public float OldDefFormulaReduction(int defense)
+    // Damage to the party (chr id < 18: characters and aeons) from formula 1 (Strength against Defense) and 3 (Magic
+    // against Magic Def): the stat works by the mod's formula, damage x 0.9875^stat (NewDefFormulaReduction), in
+    // place of the game's x ((stat - 280.4)^2 / 110 + 16) / 730. The game's formula runs with the stat at 0, which
+    // leaves the damage whole: it reads the stat once, at the start (FFX.exe 0x389C18). Attacks on monsters keep the
+    // game's formula.
+    private const int PhysicalFormula = 1, MagicalFormula = 3;
+
+    private static byte* partyDefenseStat(Chr* target, nint dmg_formula) =>
+        target->id >= 18                  ? null
+      : dmg_formula == PhysicalFormula    ? &target->ram.defense
+      : dmg_formula == MagicalFormula     ? &target->ram.magic_defense
+      : null;
+
+    // The stat as the game would use it: 0 under Armor Break (Defense) or Mental Break (Magic Def), for a command
+    // that damages HP (FFX.exe 0x389C64).
+    private static int defenseInUse(byte stat, nint dmg_formula, PCommand* command, byte target_status)
     {
-        float def = (float)defense;
-        float reduction = (float)((Math.Pow(def - 280.4f, 2) / 100f) + 16f) / 730f;
-        return reduction;
+        StatusPermanentFlags broken = dmg_formula == PhysicalFormula ? StatusPermanentFlags.ARMOR_BREAK : StatusPermanentFlags.MENTAL_BREAK;
+        return command != null && command->command.damages_hp && (target_status & (int)broken) != 0 ? 0 : stat;
     }
 
     public float NewDefFormulaReduction(int defense)

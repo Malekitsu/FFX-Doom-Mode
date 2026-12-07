@@ -154,14 +154,23 @@ public unsafe partial class MyModule
         return true;
     }
 
+    // The party's crit bonus with Attack and the physical skills (Command.flags_damage bit 3) is a fixed 5 (the user's
+    // rule, 2026-12-05), plus the Luck difference as before. The game's is the gear's: Chr.ram.wpn_crit_bonus = weapon
+    // crit_bonus + armor crit_bonus (3 + 3 on almost every piece, MsSetRamChrParam 0x39C877), read only by CritCheck.
+    // Monsters keep theirs, and commands with their own crit_bonus (Overdrives, Jump...) keep it.
+    private const byte BaseCritBonus  = 5;
+    private const int  FirstMonsterId = 0x14; // chr ids 0x14..0x1B are the monster slots (elite.cs); below: characters and aeons
+
     public int h_CritCheck(Chr* attacker, Chr* target, Command* command, uint* flags, int damage)
     {
         if (attacker == null || target == null)
             return CritCheck.chain_from(h_CritCheck).fnptr!(attacker, target, command, flags, damage);
 
-        CheckStats stats = new(attacker, target);
+        CheckStats stats    = new(attacker, target);
+        byte       gearCrit = attacker->ram.wpn_crit_bonus;
+        if (attacker->id < FirstMonsterId) attacker->ram.wpn_crit_bonus = BaseCritBonus;
         try     { return CritCheck.chain_from(h_CritCheck).fnptr!(attacker, target, command, flags, damage); }
-        finally { stats.restore(); }
+        finally { attacker->ram.wpn_crit_bonus = gearCrit; stats.restore(); }
     }
 
     // From h_MsCalcDamageCommand. The kind of damage is the command's: Command.flags_damage bit 0 physical, bit 1
