@@ -32,6 +32,7 @@ public unsafe partial class MyModule : FhModule
         patchFifthSlot(); // after the hooks: see GearFifthSlot.cs
         patchJapaneseVoices();
         patchBattleMenuSpeed();
+        patchGridMoveCost();
         return true;
     }
 }

@@ -398,6 +398,11 @@ public unsafe partial class MyModule
 
     // Monsters whose stats depend on what happened earlier in the battle, on top of their row in MonsterStats.cs.
     private const int MonSin = 113, MonSinspawnEchuilles = 114, MonSinscale = 107; // Sin, on the boat to Kilika
+    private const int LikiSinscaleMinStrength = 15; // the last waves of Sinscales keep this Strength (the user, 2026-12-07)
+    private const int LikiSinscaleHpStep      = 100; // each wave has this much less HP than the one before (the user, 2026-12-08)
+    private const int LikiSinscaleWaves       = 5;   // then no more come: 500, 400, 300, 200, 100 HP (the user, 2026-12-08)
+    private static readonly ushort[] LikiSinscaleAp = [6, 5, 4, 3, 2]; // AP of a Sinscale, wave by wave (the user, 2026-12-08)
+    private const double LikiSinscaleOverkillAp = 1.5; // overkill AP: the AP above x this, 9, 8, 6, 5, 3 (the game's 3 for 2)
     private const int MonSinspawnGui = 117, MonGuiArm = 161;                        // Mushroom Rock
     private const int MonDefenderX = 229, MonBiranRonso = 134, MonYenkeRonso = 135;
 
@@ -411,13 +416,23 @@ public unsafe partial class MyModule
 
             case (Areas.ShipLiki, MonSinscale):
             {
-                // Every 3 Sinscales, the next ones hit 20% softer and have 12.5% less HP (down to 25% and 50%).
-                double nerfAmount   = Math.Max(1 - Math.Floor(likiSinSpawnCounter / 3.0) * 0.2, 0.25);
-                double HPNerfAmount = Math.Max(1 - Math.Floor(likiSinSpawnCounter / 3.0) * 0.125, 0.5);
-                int    hp           = (int)Math.Round(mon->ram.max_hp * HPNerfAmount);
+                // The Sinscales come in waves of 3 (a new wave when the last one is dead). Each wave after the first has
+                // 1 Strength less than the one before, from the table's down to LikiSinscaleMinStrength (19, 18 ... 15),
+                // and LikiSinscaleHpStep less HP (the table's 500, then 400 ... 100); its AP are LikiSinscaleAp's for
+                // the wave (the game's are 2, 3 overkilled). After LikiSinscaleWaves waves no
+                // more come (h_BtlOffInit). The counter reaches 3 at the start of the fight: the first three are set
+                // twice, with Sin's own reset in between (log 2026-12-07).
+                int wave = likiSinSpawnCounter / 3;
+                int hp   = Math.Max(mon->ram.max_hp - wave * LikiSinscaleHpStep, LikiSinscaleHpStep);
                 mon->ram.max_hp   = hp;
                 mon->ram.hp       = hp;
-                mon->ram.strength = (byte)Math.Clamp(calcStrengthMult(mon->ram.strength, nerfAmount), 0, 255);
+                mon->ram.strength = (byte)Math.Max(mon->ram.strength - wave, Math.Min((int)mon->ram.strength, LikiSinscaleMinStrength));
+                if (mon->loot != null)
+                {
+                    ushort ap = LikiSinscaleAp[Math.Min(wave, LikiSinscaleAp.Length - 1)];
+                    mon->loot->ap          = ap;
+                    mon->loot->ap_overkill = (ushort)Math.Round(ap * LikiSinscaleOverkillAp, MidpointRounding.AwayFromZero);
+                }
                 likiSinSpawnCounter += 1;
                 break;
             }
@@ -446,6 +461,49 @@ public unsafe partial class MyModule
                 fixRonso = true;
                 break;
         }
+    }
+
+    // A new wave of Sinscales on the S.S. Liki: when the third of a wave dies, the Sinscale's AI script (m107, entry 3)
+    // calls btlOff(0), which asks the battle's event for the next wave. After LikiSinscaleWaves waves that call asks
+    // nothing: btlOff's Init takes its argument off the script's stack as always, but finds its busy byte set, so it
+    // starts no event and its wait (Exec, 0x3A5680) ends at once — the game's own path when an event is still running.
+    // Only while Sin's fin is alive: the battle's end is left as it is.
+    private const nint BtlOffBusyAt = 0xD2A8E4; // btlOff's busy byte, set while the event it asked for runs
+
+    private void h_BtlOffInit(nint work, int* storage, int* stack)
+    {
+        if (!lastLikiSinscaleWaveDone(stack))
+        {
+            BtlOffInit.chain_from(h_BtlOffInit).fnptr!(work, storage, stack);
+            return;
+        }
+        byte* busy = FhUtil.ptr_at<byte>(BtlOffBusyAt);
+        byte  was  = *busy;
+        *busy = 1;
+        BtlOffInit.chain_from(h_BtlOffInit).fnptr!(work, storage, stack);
+        *busy = was;
+        logger.Info($"Liki: wave {LikiSinscaleWaves} of Sinscales was the last, no more come");
+    }
+
+    // stack: the script's stack (int count, then 20 int values, then their 20 type bytes at +0x54, 1 = int), whose
+    // top is btlOff's argument.
+    private bool lastLikiSinscaleWaveDone(int* stack)
+    {
+        if (likiSinSpawnCounter < 3 * LikiSinscaleWaves || getArea(getFieldName()) != Areas.ShipLiki) return false;
+        int size = stack[0];
+        if (size <= 0 || ((byte*)stack)[0x54 + size - 1] != 1 || stack[size] != 0) return false;
+
+        if (Globals.Battle.monster_characters == null) return false;
+        bool finAlive = false;
+        for (int slot = 0; slot < MonsterSlots; slot++)
+        {
+            Chr* mon = Globals.Battle.monster_characters + slot;
+            if (mon->ram.hp <= 0) continue;
+            int file = monsterFile(mon);
+            if (file == MonSinscale) return false; // a Sinscale still alive: not the call of a wave's end
+            if (file == MonSin) finAlive = true;
+        }
+        return finAlive;
     }
 
     private bool modifyGhyScale = false;

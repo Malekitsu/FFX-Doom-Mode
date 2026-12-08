@@ -307,7 +307,7 @@ public unsafe partial class MyModule
         (Areas.ShipLiki,
         [
             new(107, "Sinscale", // no escape; also in: BattleSim
-                new() { HP =    400, MP =     0, Overkill =    400, Str =  13, Def =   1, Mag =   1, MDef =   1, Agi =  14, Luck =   1, Eva =   0, Acc =   1 }),
+                new() { HP =    500, MP =     0, Overkill =    250, Str =  19, Def =   1, Mag =   1, MDef =   1, Agi =  18, Luck =   10, Eva =   0, Acc =   1 }),
             new(113, "Sin", // no escape; also in: BattleSim
                 new() { HP =   3000, MP =   100, Overkill =   1000, Str =  10, Def =   1, Mag =   1, MDef =   1, Agi =   7, Luck =  15, Eva =   0, Acc =   1 }),
             new(114, "Sinspawn Echuilles", // no escape; also in: BattleSim

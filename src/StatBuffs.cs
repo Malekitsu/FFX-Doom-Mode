@@ -63,6 +63,7 @@ public unsafe partial class MyModule
     // every frame because the game can load its tables again.
     private static void changeBuffCommands()
     {
+        endSpellMiss(); // a miss of the frame before (h_HitCheck)
         ExcelHeader* header = excelHeader(CommandTable);
         if (header == null || header->element_size != sizeof(PCommand)) return;
         foreach ((int row, byte targets) in OneTimeBuffCommands)
@@ -169,14 +170,40 @@ public unsafe partial class MyModule
         if (command == null || attacker == null || target == null)
             return HitCheck.chain_from(h_HitCheck).fnptr!(attacker, target, command, info, mode);
 
+        endSpellMiss();
         int   given  = onlyGivesStatBuffs(command) ? command->flags_buffs_stat & OneTimeBuffs : 0;
         byte* stacks = buffStacks(target);
         for (int bit = 0; given != 0; bit++, given >>= 1)
-            if ((given & 1) != 0 && stacks[bit] > 0) return HitMiss;
+        {
+            if ((given & 1) == 0 || stacks[bit] == 0) continue;
+            missLikeSpell(command);
+            return HitMiss;
+        }
 
         CheckStats stats = new(attacker, target);
         try     { return HitCheck.chain_from(h_HitCheck).fnptr!(attacker, target, command, info, mode); }
         finally { stats.restore(); }
+    }
+
+    // On a miss the game makes the target dodge, unless the command is magical: then it only shows Miss, as a spell
+    // that does not land (FFX.exe 0x38E878, right after the hit check). These buffs have no class, so a buff that is
+    // already there made the target dodge (the user, 2026-12-07). For that miss the command is magical, just long enough
+    // for the game to read it: put back at the next check, or at the next frame (changeBuffCommands).
+    private static Command* _spellMiss;
+
+    private static void missLikeSpell(Command* command)
+    {
+        endSpellMiss();
+        if (command->deals_magical_damage) return;
+        command->deals_magical_damage = true;
+        _spellMiss = command;
+    }
+
+    private static void endSpellMiss()
+    {
+        if (_spellMiss == null) return;
+        _spellMiss->deals_magical_damage = false;
+        _spellMiss = null;
     }
 
     // Read from the command itself, not from where it lies: no damage, no status, no Mix effect, only the buffs.
@@ -205,7 +232,12 @@ public unsafe partial class MyModule
         CheckStats stats    = new(attacker, target);
         byte       gearCrit = attacker->ram.wpn_crit_bonus;
         if (attacker->id < FirstMonsterId) attacker->ram.wpn_crit_bonus = BaseCritBonus;
-        try     { return CritCheck.chain_from(h_CritCheck).fnptr!(attacker, target, command, flags, damage); }
+        try
+        {
+            int result = CritCheck.chain_from(h_CritCheck).fnptr!(attacker, target, command, flags, damage);
+            if (PlaytestLog) logCrit(attacker, target, command, damage, result); // PlaytestLog.cs: before the stats go back
+            return result;
+        }
         finally { attacker->ram.wpn_crit_bonus = gearCrit; stats.restore(); }
     }
 

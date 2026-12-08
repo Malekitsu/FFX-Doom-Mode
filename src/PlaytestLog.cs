@@ -109,6 +109,37 @@ public unsafe partial class MyModule
         }
     }
 
+    // ---- critical hits ---------------------------------------------------------------------------------------------
+
+    // The game's crit check (FFX.exe 0x389690): a hit that can crit (Command.can_crit) crits when a roll of 0..100 is
+    // below attacker Luck - target Luck + attacker Luck stacks + target Jinx stacks + the crit bonus (the gear's,
+    // BaseCritBonus on the party, for commands with gives_crit_bonus; else the command's own). It always crits when the
+    // attacker has the bit below (Hero Drink, Miracle Drink) or when a battle debug byte is on.
+    private const nint AlwaysCritDebugFlag = 0xD2A90D; // read by the check at 0x38970A
+    private const int  ChrAlwaysCrit       = 0x640;    // Chr: bit 0x10, read by the check at 0x389701
+
+    // From h_CritCheck, after the game's check and before the mod puts the stats back: the numbers the game used.
+    // A line for every hit that could crit, the party's and the monsters' (on the party, it says which Hit lines doubled).
+    private void logCrit(Chr* attacker, Chr* target, Command* command, int damage, int result)
+    {
+        try     { writeCrit(attacker, target, command, damage, result); }
+        catch (Exception e) { playtestFailure(e); }
+    }
+
+    private void writeCrit(Chr* attacker, Chr* target, Command* command, int damage, int result)
+    {
+        if (command == null || !command->can_crit || damage <= 0) return;
+        int  bonus  = command->gives_crit_bonus ? attacker->ram.wpn_crit_bonus : command->crit_bonus;
+        int  chance = attacker->ram.luck - target->ram.luck + attacker->ram.luck_stacks + target->ram.jinx_stacks + bonus;
+        bool forced = (((byte*)attacker)[ChrAlwaysCrit] & 0x10) != 0 || FhUtil.get_at<byte>(AlwaysCritDebugFlag) != 0;
+        logger.Info($"Crit: {fighterName(attacker)} -> {fighterName(target)} cmd 0x{commandId(command):X4}" +
+                    $" chance {100.0 * Math.Clamp(chance, 0, 101) / 101:F0}% (Luck {attacker->ram.luck} vs {target->ram.luck}, bonus {bonus})" +
+                    (forced ? " FORCED" : "") + (result != damage ? " -> CRIT" : " -> no"));
+    }
+
+    private static string fighterName(Chr* chr) =>
+        chr->id < PartyNames.Length ? PartyNames[chr->id] : chr->id < 0x14 ? $"chr {chr->id}" : $"m{monsterFile(chr):D3}";
+
     // The ids of a piece's abilities, the 5th slot included; " none" for no piece or no ability.
     private static string gearAbilityList(Equipment* gear)
     {

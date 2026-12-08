@@ -101,6 +101,21 @@ public unsafe partial class MyModule
 
     internal static FhCallHandle<d_BattleFirstTurns> BattleFirstTurns => new(new FhCallLocation("FFX.exe", 0x38DED0));
 
+    // The start (Init) of the battle scripts' call btlOff (ATEL 0x703C; alpha12's FhCall.AtelFn_Btl_03C_Init has the same
+    // address), read on 2026-12-08 (see patches.cs, the Sinscales on the S.S. Liki): pops its int argument off the
+    // script's stack and, unless its busy byte is set, asks the battle's event for it; *storage = 0 when nothing was asked.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_AtelCallInit(nint work, int* storage, int* stack);
+
+    internal static FhCallHandle<d_AtelCallInit> BtlOffInit => new(new FhCallLocation("FFX.exe", 0x3A5540));
+
+    // The Sphere Grid's move search, read on 2026-12-08 (see GridMoveCost.cs): from a character's node, the lowest sum of
+    // link weights to every node, up to levels x 4. Hooked only by patchGridMoveCost, after its checks.
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void d_GridMoveSearch(int start_node, int levels, int chr_id);
+
+    internal static FhCallHandle<d_GridMoveSearch> GridMoveSearch => new(new FhCallLocation("FFX.exe", 0x6474D0));
+
     // A command's MP cost in battle, found in the same FFX.exe on 2026-12-03 (see Blood Magic in NewAbilities.cs).
     // The cost (MsGetCommandMP), or -1 when the fighter's MP can't pay it plus extra_mp or the command can't be used.
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -204,6 +219,7 @@ public unsafe partial class MyModule
             && CritCheck.hook(this, h_CritCheck)
             && KoClearStatuses.hook(this, h_KoClearStatuses)
             && BattleFirstTurns.hook(this, h_BattleFirstTurns)
+            && BtlOffInit.hook(this, h_BtlOffInit)
             ;
     }
 }

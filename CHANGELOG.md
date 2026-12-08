@@ -24,6 +24,7 @@
 - The Bribe node is replaced by a Luck +4 node. This applies to new games.
 - Four Strength +3 nodes on the side paths around Tidus's route are now Strength +2: the ones to the right of Provoke and of Delay Attack, the one just before Slow, and the one on the side path Tidus shares with Auron. This applies to new games.
 - Spent sphere levels are counted up to 255. The game stopped at 101, which also let high-level characters ignore the area level caps.
+- Moving along paths a character has already opened costs no sphere levels; only the steps onto new paths cost one level each. The game charged one level for every four steps on opened paths. Move is available even with 0 sphere levels, to walk the opened paths.
 
 Saves from an earlier version: the mod remembers which sphere was used on a node only from this version on. A Clear Sphere cannot undo a stat sphere used before, and a reset gives back the standard sphere for nodes activated before.
 
@@ -48,7 +49,7 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 - Buffs no longer run out after a set number of turns: Haste, Protect, Shell and Reflect last as in the original game, and so does Slow on monsters. Version 1.0 limited Haste to 5 turns, Protect, Shell and Reflect to 10, and Slow on monsters to 3.
 - **Haste** and **Slow** are weaker. Haste divides the wait between turns by 1.5 instead of 2, Slow multiplies it by 1.5 instead of 2. This applies to monsters too, and to the first turn of a battle.
 - White magic buffs are quicker to cast: after Protect, Shell, Reflect or Regen your next turn comes sooner than after an attack (rank 2 instead of 3; an attack is 3).
-- **Cheer**, **Focus**, **Aim**, **Reflex** and **Luck** work on one party member, **Jinx** on one enemy, once. They no longer stack: on someone who already has it, the command misses. A KO no longer removes them.
+- **Cheer**, **Focus**, **Aim**, **Reflex** and **Luck** work on one party member, **Jinx** on one enemy, once. They no longer stack: on someone who already has it, the command misses, as a spell does (no dodge). A KO no longer removes them.
   - Cheer: +25% to the physical damage they deal, -20% to the physical damage they take.
   - Focus: +25% to the magical damage they deal, -20% to the magical damage they take.
   - Physical is any damage worked out from Strength, magical any damage worked out from Magic: overdrives and the special moves of bosses count too. Damage that is a share of HP (Demi) is neither.
@@ -57,6 +58,7 @@ Saves from an earlier version: the mod remembers which sphere was used on a node
 
 ### Monsters
 
+- The Sinscales on the S.S. Liki come in five waves of three, each weaker than the one before: 500, 400, 300, 200 and 100 HP, Strength 19 down to 15. After the fifth wave no more come. Their description says so. They give 6, 5, 4, 3 and 2 AP (9, 8, 6, 5 and 3 when overkilled) instead of 2.
 - **Elite monsters.** In random battles every monster has a 5% chance to be an elite, bigger and dark red. An elite has 4 times the HP, deals 75% more damage and has 50% more Agility. Harmful statuses have 25 points less chance to land on it: 50% becomes 25%. It gives 4 times the AP, and 1.5 times that when you overkill it; the area level caps still apply. It always drops a piece of gear, one tier above the best its area drops (see Weapons and armor). Bosses and story battles never have elites.
 - Sinspawn Ammes has 2,400 HP, as in the original game, instead of 3,600.
 - Every monster has at least 10 Luck. Some had 1, among them Sinscales, Sahagins, Magic Urns, Oblitzerator, the Magus Sisters, Nemesis and Yu Yevon: the party now hits and lands critical hits on them a little less often, and they hit a little more often.
